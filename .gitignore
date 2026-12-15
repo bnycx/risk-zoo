@@ -1,3 +1,7 @@
 .DS_Store
 _site/
 node_modules/
+
+# P4-B1：用户运行产物（真实持仓与分析结果），不提交
+results.json
+report.html

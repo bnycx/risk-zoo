@@ -1,0 +1,69 @@
+/* public/css/portfolio-switcher.css — 浏览器式组合标签条专属样式。
+   只复用 app.css 的 :root 设计 token；连续标签共享一条底边，列表局部横向滚动，
+   不压缩持仓表，不新增动画框架，不依赖高级选择器，兼容 light/dark 现有主题。 */
+
+.portfolio-browser-tabs { min-width: 0; margin: 0 0 16px; }
+.portfolio-browser-tabs[hidden] { display: none; }
+.portfolio-browser-tabs__scroll {
+  display: flex; align-items: flex-end; gap: 2px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain;
+  border-bottom: 1px solid var(--hairline-strong); padding: 4px 2px 0;
+  scrollbar-width: thin;
+}
+.portfolio-browser-tab, .portfolio-browser-tab-add {
+  flex: 0 0 auto; min-height: 30px; border: 1px solid var(--hairline-strong);
+  border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--panel);
+  color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.4;
+}
+.portfolio-browser-tab { display: inline-flex; align-items: stretch; min-width: 0; margin-bottom: -1px; }
+.portfolio-browser-tab.is-active {
+  background: var(--panel-2); border-color: var(--gold); border-bottom: 2px solid var(--gold);
+  color: var(--ink); font-weight: 600;
+}
+.portfolio-browser-tab__main {
+  max-width: 150px; min-height: 28px; padding: 5px 8px; border: 0;
+  background: transparent; color: inherit; font: inherit; font-size: 12px; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.portfolio-browser-tab__rename, .portfolio-browser-tab__close,
+.portfolio-browser-tab__save, .portfolio-browser-tab__cancel {
+  min-width: 26px; padding: 5px 7px; border: 0; border-left: 1px solid var(--hairline);
+  background: transparent; color: var(--ink-3); font: inherit; font-size: 12px;
+  line-height: 1.4; white-space: nowrap; cursor: pointer;
+}
+.portfolio-browser-tab__close { padding-left: 8px; border-left: 0; font-size: 15px; }
+/* 编辑入口默认隐身：静止态标签只呈现「名称 + ×」，保持连续标签结构。
+   仅 active 标签 hover / focus-within（含触屏聚焦）时显露小型 ✎ 图标按钮，
+   :not([hidden]) 确保内联重命名期间不会被再次显示。 */
+.portfolio-browser-tab__rename { display: none; }
+.portfolio-browser-tab.is-active:hover .portfolio-browser-tab__rename:not([hidden]),
+.portfolio-browser-tab.is-active:focus-within .portfolio-browser-tab__rename:not([hidden]) {
+  display: inline-block;
+}
+.portfolio-browser-tab__rename:hover:not(:disabled), .portfolio-browser-tab__close:hover:not(:disabled),
+.portfolio-browser-tab__save:hover, .portfolio-browser-tab__cancel:hover { color: var(--gold); }
+.portfolio-browser-tab-add {
+  min-width: 34px; padding: 5px 10px; color: var(--gold); font-size: 15px; cursor: pointer;
+}
+.portfolio-browser-tab__input {
+  width: 132px; min-height: 28px; padding: 4px 6px; border: 1px solid var(--gold);
+  border-radius: 0; background: var(--bg); color: var(--ink);
+  font: inherit; font-size: 12px; line-height: 1.4;
+}
+.portfolio-browser-tabs button:focus-visible,
+.portfolio-browser-tabs input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.portfolio-browser-tabs button:disabled { opacity: 0.55; cursor: not-allowed; }
+.portfolio-browser-tabs.is-busy .portfolio-browser-tabs__scroll { opacity: 0.75; }
+.portfolio-browser-tab__main[hidden],
+.portfolio-browser-tab__rename[hidden],
+.portfolio-browser-tab__input[hidden] { display: none; }
+.pf-switcher-error {
+  display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--gold);
+}
+.pf-switcher-error[hidden] { display: none; }
+#portfolioSwitcherModalBody { white-space: pre-line; }
+
+@media (max-width: 768px) {
+  .portfolio-browser-tab__main { max-width: 108px; }
+  .portfolio-browser-tab__rename { padding: 5px 5px; }
+}

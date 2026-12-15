@@ -1,0 +1,796 @@
+/* ═════════════════════════════════════
+   optimizer-ui.css — 优化器交互 UI（B21B-2 自 app.css 原子拆分）
+   职责：优化入口 / 标的 Tag 编辑器 / 折叠组件 / MV 篮子 / 摘要 / 方法论述 / 参数与设置 / 权重明细。
+   变量只消费 app.css :root 定义；级联顺序 app → optimizer-ui → optimizer → landing。
+   ═══════════════════════════════════ */
+/* 操作卡片样式（.sum-action）：当前页面入口为组合分析顶部实心主按钮，本段仅服务于既有 CSS 迁移合同；状态播报仍走 #sumNoteRow → #sumNote，不插入卡片之间。 */
+.sum-action {
+  border-color: rgba(200, 162, 94, 0.45);
+  background: linear-gradient(180deg, rgba(200, 162, 94, 0.10), rgba(200, 162, 94, 0.04) 55%, transparent);
+  min-width: 190px;
+}
+.sum-action::before { opacity: 0.9; }
+.sum-sub {
+  font-size: 11px; color: var(--ink-3); line-height: 1.45;
+  /* 顶部仍归零：说明文字紧跟标题槽底部 + 6px。底部 12px 由本规则固定给出，不再依赖
+     按钮的 auto 边距——auto 只分配剩余空间，而桌面多数宽度下卡片内容恰好撑满、
+     自由空间为 0（实测 768/1280 上下 auto 均解析为 0，间距坍缩到 1.93px）。
+     固定 12px 保证任何宽度下说明文字与按钮都不小于 12px。 */
+  margin: 0 0 12px; min-width: 0;
+}
+/* 第五张操作卡的精确例外：取消标题槽的「两行最小高度」。
+   单行标题不再保留未使用的第二行空间；多行标题仍按实际内容自然增高，不裁切。
+   该规则不移动标题文字，五张卡片的标题顶线与视觉格式仍保持一致。 */
+.sum-action .sum-label { min-height: 0; }
+.sum-action .btn-calc-value {
+  /* 上下 auto：按钮在「副说明下方 → 卡片内容区底部」的剩余空间中垂直居中
+     （原先只有 margin-top: auto，剩余空间全在上方，按钮贴底）。 */
+  width: 100%; margin-top: auto; margin-bottom: auto; min-height: 42px;
+  background: rgba(200, 162, 94, 0.14);
+}
+.sum-action .btn-calc-value:hover { background: rgba(200, 162, 94, 0.24); transform: none; }
+/* 第三部分优化入口（开始优化）：金色主按钮，与第一部分的市值描边按钮明确区分 */
+.optimize-entry-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline);
+  /* L2.11：与下方「总览 · 计算说明」卡片的区块级间距（桌面 22px / ≤640px 移动 16px）—— 实测 1280px/390px 修复前两区块 gap=0 粘连，不设按钮本身、不用 spacer/br/绝对定位/固定高度 */
+  margin-bottom: 22px;
+}
+.btn-calc-optimize { flex: 0 0 auto; min-width: 170px; }
+.optimize-entry-hint { font-size: 12px; color: var(--ink-3); line-height: 1.5; min-width: 0; }
+/* 资产散点与二级优化器可聚焦时的清晰焦点环（无障碍） */
+.ad-g:focus-visible, g[role="button"]:focus-visible {
+  outline: 2px solid var(--gold, #c8a25e); outline-offset: 2px; border-radius: 4px;
+}
+/* ── 阶段 J4B1 / L2.15：有效前沿连接式视图切换（全景 ↔ 有效前沿）── */
+.frontier-viewbar { margin: 0 0 16px; }
+.frontier-view-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.frontier-viewbar-title { font-size: 16px; font-weight: 650; color: var(--ink-1, #ece9e2); letter-spacing: 0.04em; overflow-wrap: break-word; }
+/* 连接式单选：单一外框承载两项，中间 1px 分隔线；两项等宽各 50%，segment 无独立圆角、无阴影。 */
+.frontier-view-toggle { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; max-width: 100%; height: 40px; box-sizing: border-box; border: 1px solid var(--hairline-strong, #3a3a3a); border-radius: 6px; overflow: hidden; box-shadow: none; }
+.fv-btn { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 0; margin: 0; padding: 0 18px; border: 0; border-radius: 0; background: transparent; color: var(--ink-3, #8f8b81); font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.16s, color 0.16s; }
+.fv-btn + .fv-btn { border-left: 1px solid var(--hairline-strong, #3a3a3a); }
+.fv-btn:hover { color: var(--gold-hi, #dcbc7f); }
+.fv-btn-active { background: rgba(200,162,94,0.16); color: var(--gold-hi, #dcbc7f); font-weight: 600; }
+.fv-btn:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: -2px; }
+.frontier-view-hint { margin: 0; font-size: 11px; color: var(--ink-3, #8f8b81); line-height: 1.5; }
+@media (max-width: 640px) { .frontier-view-toggle { width: 100%; } }
+/* 图例：居中、可换行；符号颜色 / 形状随图内 series，文字保持 muted。 */
+.frontier-legend { margin: 0 0 12px; }
+.fl-list { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.fl-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-size: 11px; color: var(--ink-3, #8f8b81); letter-spacing: 0.02em; }
+.fl-mark { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 12px; }
+.fl-glyph { font-size: 12px; line-height: 1; }
+.fl-label { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sum-action { flex-basis: 100%; min-width: 100%; }
+  .sum-action .btn-calc-value { width: 100%; }
+  .optimize-entry-row { flex-direction: column; align-items: stretch; margin-bottom: 16px; }
+  .btn-calc-optimize { width: 100%; min-width: 0; }
+  .optimize-entry-hint { text-align: center; }
+}
+/* 阶段 J2：移动端（约 390px）验证反馈紧凑性 */
+@media (max-width: 640px) {
+  .opt-input-slot { flex-basis: 100%; }
+  .opt-suggest-btn { flex: 1 1 auto; }
+  .opt-yahoo-link { flex: 0 0 auto; }
+}
+/* 阶段 I：本次优化标的 Tag 编辑器（外层仅作折叠容器，不做卡片；卡片感来自内部 opt-pool-content） */
+.opt-pool-block { margin-top: 16px; }
+.opt-pool-sub { font-size: 12px; color: var(--ink-3, #a3a099); line-height: 1.5; }
+.opt-tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--opt-heading-to-content, 12px) 0; } /* 上下各 12px（复用 #panel-optimization token）：此前 margin-top 4px 且无下边距，而 * { margin: 0 } 已清零 <p> 的 UA 边距，故标签与上下两段说明贴边。行距 gap: 8px 与标签视觉不变。 */
+.opt-tag-empty { font-size: 12px; color: var(--ink-3, #a3a099); }
+.opt-tag {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 5px 10px;
+  border-radius: 999px; font-size: 12.5px; color: var(--ink, #f4f1ea); max-width: 100%;
+  background: rgba(200,162,94,0.12); border: 1px solid rgba(200,162,94,0.35);
+}
+.opt-tag-extra { background: rgba(120,170,220,0.12); border-color: rgba(120,170,220,0.4); }
+.opt-tag-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.opt-tag-source { font-size: 11px; color: var(--ink-3, #a3a099); }
+.opt-tag-del {
+  border: none; background: transparent; color: var(--ink-3, #a3a099); cursor: pointer;
+  font-size: 16px; line-height: 1; padding: 0 2px; border-radius: 50%;
+}
+.opt-tag-del:hover { color: #ef9a9a; }
+.opt-tag-del:focus { outline: none; color: #ef9a9a; }
+.opt-pool-input-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+/* 阶段 J2：额外优化标的验证反馈（输入 + 右侧固定宽度指示区：spinner / ✓） */
+.opt-input-slot {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1 1 240px; min-width: 180px;
+}
+.opt-input-slot .opt-pool-input { flex: 1 1 auto; min-width: 0; width: auto; }
+.opt-input-status {
+  flex: 0 0 16px; width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; line-height: 1; color: #5fae7e;
+}
+.opt-input-slot.is-validating .opt-input-status::before {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(200,162,94,0.35); border-top-color: var(--gold, #c8a25e);
+  animation: opt-spin 0.8s linear infinite;
+}
+.opt-input-slot.is-success .opt-input-status::before { content: '✓'; }
+@keyframes opt-spin { to { transform: rotate(360deg); } }
+.opt-input-live {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.opt-pool-input {
+  flex: 1 1 240px; min-width: 180px; padding: 9px 12px; border-radius: 9px;
+  border: 1px solid var(--hairline-strong, rgba(255,255,255,0.16));
+  background: var(--panel, #14130f); color: var(--ink, #f4f1ea);
+  font-size: 13.5px; font-family: inherit; letter-spacing: 0.02em;
+}
+.opt-pool-input:focus { outline: none; border-color: var(--gold, #c8a25e); box-shadow: 0 0 0 3px rgba(200,162,94,0.14); }
+.opt-pool-hint { font-size: 12px; color: var(--ink-3, #a3a099); letter-spacing: 0.02em; }
+.opt-pool-hint.ok { color: #8fd6a0; }
+.opt-pool-hint.warn { color: #e7c879; }
+.opt-pool-hint.error { color: #ef9a9a; }
+/* 建议代码按钮与 Yahoo 轻量查询入口：小尺寸，不形成大卡片，不依赖 hover */
+.opt-suggest-btn {
+  background: var(--panel, #14130f); color: var(--ink, #f4f1ea);
+  border: 1px dashed var(--gold, #c8a25e); border-radius: 8px;
+  padding: 7px 12px; font-size: 12px; cursor: pointer; font-family: inherit; line-height: 1.3;
+}
+.opt-suggest-btn:hover { border-color: var(--gold-hi, #e0c089); color: var(--gold-hi, #e0c089); }
+.opt-suggest-btn:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: 2px; }
+.opt-suggest-btn[hidden], .opt-yahoo-link[hidden] { display: none; }
+.opt-yahoo-link {
+  color: #8fb4e0; font-size: 12px; text-decoration: underline; text-underline-offset: 2px;
+  padding: 4px 2px; border-radius: 6px;
+}
+.opt-yahoo-link:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: 2px; }
+/* ── L2/L2.1/L2.2：统一折叠组件 —— 与「按标的调整预期收益」同款 .mv-collapse-head。
+   外层 .mv-collapse 仅负责标题按钮 + 展开/隐藏 + 展开内容布局，本身不是卡片
+   （无 border 圆角 / 阴影 / 卡片背景 / 大 padding）。所有折叠标题
+   （本次优化标的 / 个股篮子 / 经典 MV 设置与诊断 / 计算底稿 / 优化器权重明细）
+   统一复用以下 class：.mv-collapse-head / .mv-caret / .mv-collapse-title / .mv-collapse-count，
+   不近似仿制新 class。原生 button 作触发器：aria-expanded / aria-controls 精确；
+   Enter / Space 可操作；focus-visible 清晰；命中高度 ≥ 44px；折叠态不保留大块空白。 */
+.mv-collapse { margin-top: 14px; }
+.mv-collapse-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+  width: 100%; min-height: 44px; padding: 8px 0;
+  background: none; border: 0; border-bottom: 1px solid var(--hairline, rgba(255,255,255,0.12));
+  color: var(--ink, #f4f1ea); font: inherit; font-size: 13px; font-weight: 600;
+  text-align: left; cursor: pointer;
+}
+.mv-collapse-head:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: -2px; }
+.mv-collapse-head:hover { color: var(--gold-hi, #e0c089); }
+.mv-caret {
+  flex: 0 0 auto; font-size: 11px; line-height: 1; color: var(--gold, #c8a25e);
+  transition: transform .15s ease; display: inline-block;
+}
+.mv-collapse-head[aria-expanded="true"] .mv-caret { transform: rotate(90deg); }
+.mv-collapse-title { font-size: 13px; font-weight: 600; color: var(--ink, #f4f1ea); letter-spacing: 0.01em; }
+.mv-collapse-label { font-size: 13px; font-weight: 600; color: var(--ink, #f4f1ea); letter-spacing: 0.01em; min-width: 0; }
+.mv-collapse-count { font-size: 12px; font-weight: 500; color: var(--ink-3, #a3a099); margin-left: 6px; min-width: 0; }
+.mv-collapse-sub {
+  flex-basis: 100%; font-size: 11.5px; color: var(--ink-3, #a3a099);
+  line-height: 1.45; margin-top: 2px;
+}
+/* 七个锁定折叠标题统一：三角形 → 锁 → 主标题 →（状态摘要）。
+   锁前置后不再位于标题文字后方；间距由折叠头 flex/grid gap 统一控制，
+   锁自身 margin-left 归零，保证七个区域锁位置/尺寸/间距一致。 */
+.mv-title-stack .mv-lock { margin-left: 0; }
+/* 移动端（≤640px，沿用项目既有断点）：七个锁定折叠标题统一 Grid 三列模型——
+   三角形(col1) → 锁(col2) → 主标题(col3) 第一行同行垂直居中；仅四个长摘要区域
+   （按标的调整收益 / 个股篮子 / 经典 MV 设置与诊断 / 因子预期收益调整）的状态摘要
+   为 col3 第二行，只从主标题文字起始位置对齐。Grid 中 align-items 仅作用于各自
+   grid 区域，三角形/锁只对第一行单元格居中（不会对整个两行块居中），且 grid 不参与
+   换行 → 锁不会掉到第二/第三行。桌面端（>640px）维持既有单行布局不变。 */
+@media (max-width: 640px) {
+  .mv-collapse-head.mv-title-stack {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .mv-title-stack > .mv-caret { grid-column: 1; grid-row: 1; }
+  .mv-title-stack > .mv-lock { grid-column: 2; grid-row: 1; }
+  .mv-title-stack > .mv-collapse-label { grid-column: 3; grid-row: 1; min-width: 0; }
+  .mv-title-stack > .mv-collapse-count {
+    grid-column: 3; grid-row: 2; margin-left: 0; margin-top: 2px;
+    width: 100%; white-space: normal; overflow-wrap: anywhere;
+  }
+  .mv-title-stack > .mv-collapse-sub { grid-column: 1 / -1; }
+}
+.mv-collapse-body { padding: 12px 0 2px; }
+.mv-collapse-body[hidden] { display: none; }
+/* L2：计算底稿内的「优化器权重明细」二级折叠（结构重组，不重算、不改内容；标题统一 .mv-collapse-head） */
+.report-weight-secondary {
+  margin: 12px 0;
+  border: 1px solid var(--hairline-strong, rgba(255,255,255,0.1));
+  border-radius: 10px;
+  background: rgba(255,255,255,0.02);
+  overflow: hidden;
+}
+.report-weight-panel { padding: 4px 14px 14px; }
+.report-weight-panel[hidden] { display: none; }
+/* L2：当前 MV 设置（含「当前/上一次设置」对比）与经典 MV 诊断桌面端并排 */
+.mv-diag-compare {
+  display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 12px;
+}
+.mv-diag-compare > * { min-width: 0; }
+@media (min-width: 900px) {
+  /* 安全两列：minmax(0,1fr) 防止内容把列撑破；align-items:stretch 使两张卡片等高、
+     顶部与底部视觉对齐；卡片 height:100% 填满整行，内容较长时整行一起增长，不产生横向滚动。 */
+  .mv-diag-compare { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: stretch; }
+}
+/* L2.1：折叠展开后两张卡片等高（不固定像素高度、不缩小诊断字体、不产生内部横向滚动） */
+.mv-diag-compare > .mv-compare,
+.mv-diag-compare > .mv-diagnostics { margin-top: 0; height: 100%; }
+/* 经典 MV 个股篮子成员块（Portfolio Analysis）：折叠容器，不做卡片；卡片感来自内部 zone */
+.mv-basket-block { margin-top: 16px; }
+/* 成员编辑区位于 Portfolio Analysis（第一张 Treemap 正上方）：与下方「按持仓分布」卡片 留出与相邻卡片一致的 22px 垂直间距（用 id 精确作用，不波及优化区共用样式）。 */
+#basketMembersBlock { margin-bottom: 22px; }
+/* 证券篮子 = 折叠参数行：行本身承担分隔线，左＝折叠标题按钮，右＝启用开关（常驻可见）。
+   开关不在按钮内部，二者为同行兄弟节点，点击/键盘互不触发。 */
+.mv-basket-head {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 8px 12px;
+  margin-bottom: 0; padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline, rgba(255,255,255,0.12));
+}
+/* 行内的折叠标题按钮不占满整行、不再自带底线（底线由 .mv-basket-head 承担），
+   与「按标的调整 / 设置与诊断」折叠头的字号、字重、箭头一致。 */
+.mv-basket-head .mv-collapse-head {
+  flex: 0 1 auto; width: auto; min-height: 0; padding: 0; border-bottom: 0;
+}
+.mv-basket-sub { font-size: 12px; color: var(--ink-3, #a3a099); line-height: 1.5; }
+/* 阶段 I（补充）：轻量启用开关 + 状态提示 */
+.mv-basket-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none; margin-left: auto; }
+.mv-basket-toggle input { width: 15px; height: 15px; accent-color: var(--gold-hi, #e0c089); cursor: pointer; }
+.mv-basket-toggle-label { font-weight: 500; }
+.mv-basket-msg { display: block; margin: 8px 0 10px; font-size: 12px; line-height: 1.5; border-radius: 8px; padding: 7px 10px; }
+.mv-basket-msg-off { color: var(--ink-3, #a3a099); background: rgba(255,255,255,0.03); border: 1px solid var(--hairline-strong, rgba(255,255,255,0.1)); }
+.mv-basket-msg-hint { color: var(--gold-hi, #e0c089); background: rgba(200,162,94,0.08); border: 1px solid rgba(200,162,94,0.22); }
+.mv-basket-msg-on { color: var(--ink-2); background: rgba(120,170,220,0.08); border: 1px solid rgba(120,170,220,0.24); }
+.mv-basket-zones { display: flex; flex-wrap: wrap; gap: 14px; }
+.mv-zone { flex: 1 1 240px; min-width: 200px; }
+.mv-zone-label { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; letter-spacing: 0.03em; }
+.mv-zone-list {
+  display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; padding: 8px;
+  border: 1px dashed var(--hairline-strong, rgba(255,255,255,0.16)); border-radius: 10px;
+  background: rgba(255,255,255,0.02);
+}
+.mv-zone-empty { font-size: 12px; color: var(--ink-3, #a3a099); }
+.mv-item {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
+  border-radius: 999px; font-size: 12.5px; color: var(--ink, #f4f1ea);
+  background: rgba(200,162,94,0.10); border: 1px solid rgba(200,162,94,0.3);
+  user-select: none;
+}
+.mv-item-in { background: rgba(120,170,220,0.10); border-color: rgba(120,170,220,0.38); cursor: grab; }
+.mv-item-in:active { cursor: grabbing; }
+.mv-item-label { font-weight: 600; }
+/* 左侧可选：整枚原生 button，点击 / Enter / Space 加入篮子（移动端命中高度 ≥ 42px） */
+.mv-item-add {
+  cursor: pointer; min-height: 42px; padding: 8px 14px;
+  border: 1px solid rgba(200,162,94,0.4); background: rgba(200,162,94,0.10);
+  transition: background .15s ease, border-color .15s ease;
+}
+.mv-item-add:hover { background: rgba(200,162,94,0.20); border-color: rgba(200,162,94,0.6); }
+.mv-item-add:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: 2px; }
+.mv-item-add.mv-item-disabled { opacity: 0.5; cursor: not-allowed; }
+/* 轻量加号图标（装饰，aria-hidden） */
+.mv-item-plus {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1px solid rgba(200,162,94,0.6); color: var(--gold-hi, #e0c089);
+  font-size: 13px; line-height: 1; font-weight: 700;
+}
+/* 右侧成员移除按钮（×）：与优化池叉号可访问文本不同。
+   视觉叉号保持 16px；命中区域扩至 36×36px 以满足移动端可靠点按（≥32px）。 */
+.mv-item-x {
+  border: none; background: transparent; color: var(--ink-3, #a3a099); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1; padding: 0 4px; min-width: 36px; min-height: 36px;
+  border-radius: 50%;
+}
+.mv-item-x:hover { color: #ef9a9a; }
+.mv-item-x:focus-visible { outline: 2px solid var(--gold, #c8a25e); outline-offset: 2px; color: #ef9a9a; }
+/* Proxy 下拉中区分额外标的（不显示为真实持仓） */
+.rep-opt-additional { font-style: italic; color: var(--gold-hi, #e0c089); }
+@media (max-width: 640px) {
+  .opt-input-slot { flex-basis: 100%; }
+  .mv-zone { flex-basis: 100%; }
+}
+/* 阶段 C：组合市值独立额度提示（游客 3 / 登录 10，每小时）。
+   英文文案比中文长：nowrap 会把 .input-actions 撑出 320px 页面；允许自然换行 +
+   max-width:100% 让长文案在窄屏折行，宽屏仍单行（配额逻辑与文案均不变）。 */
+.value-quota-hint {
+  align-self: center; font-size: 12px; color: var(--ink-2);
+  letter-spacing: 0.03em; max-width: 100%; white-space: normal;
+}
+/* ── 摘要 ── */
+.summary-row { display: flex; gap: 16px; margin-bottom: 6px; flex-wrap: wrap; }
+.sum-card {
+  flex: 1; min-width: 170px; background: var(--panel); border: 1px solid var(--hairline);
+  border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+}
+.sum-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--gold), transparent 70%);
+}
+/* 五张同级摘要卡片（总市值 / 持仓数量 / 当前组合历史年化表现 / 当前组合年初至今表现 /
+   显示货币）共用同一标题层级：primary text token + 600 字重（PR #182 为 Portfolio Outlook
+   确定的强化方向），字号 / 字距 / 大小写 / 外边距五卡一致，line-height 显式固定；
+   .sum-label 全仓仅这五处使用。
+   标题槽：min-height = 2 行 × line-height(1.55) = 3.1em（em 按本规则 font-size 11px
+   解析 ⇒ 34.1px），使各卡的中英文单行标题与两行标题占用同一标题区高度，
+   其正文（数值 / 下拉框 / 指标区）从同一垂直基线开始；标题区与正文的间距由
+   margin-bottom: 6px 承担，不计入槽高；三行及以上标题按 min-height 自然增高，不裁切。
+   操作卡的 .sum-action .sum-label 例外沿用旧合同，当前页面不再渲染该卡片。 */
+.sum-label { font-size: 11px; color: var(--ink); font-weight: 600; line-height: 1.55; min-height: 3.1em; margin-bottom: 6px; letter-spacing: 0.2em; text-transform: uppercase; }
+.sum-val {
+  font-size: 24px; font-weight: 600; font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+  min-width: 0; overflow-wrap: anywhere; word-break: break-word; /* 长金额安全换行，禁止右侧裁切 */
+}
+/* 组合分析 Tab「组合预期与风险」三指标 Box（Portfolio Outlook）：复用 .sum-card 外观，
+   内部以紧凑三行（标签 + 数值）纵向堆叠；与经典 MV 同口径（见后端 current_valuation_outlook）。
+   标题格式由公共 .sum-label 承担，本卡片不再持有单卡片标题特例；
+   指标区顶部额外 4px 已移除：首个指标须与总市值 / 持仓数量 / 显示货币三张数据卡
+   的正文共享同一基线（标题槽底部 + 6px），纵向紧凑靠既有 gap: 7px 维持。 */
+.portfolio-outlook .outlook-metrics { display: flex; flex-direction: column; gap: 7px; }
+/* A / B / E 态由 JS 置 hidden 整块隐藏指标区（只留一行说明）；作者层 display:flex 会压过
+   UA 的 [hidden]，故与 .outlook-note[hidden] 同法显式声明。 */
+.portfolio-outlook .outlook-metrics[hidden] { display: none; }
+.portfolio-outlook .outlook-metric { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.portfolio-outlook .outlook-metric-label { font-size: 11px; color: var(--ink-3); letter-spacing: 0.04em; overflow-wrap: anywhere; cursor: help; }
+.portfolio-outlook .outlook-metric-label:focus-visible { outline: 1px solid var(--hairline-strong); outline-offset: 2px; border-radius: 2px; }
+.portfolio-outlook .outlook-metric-val { font-size: 18px; font-weight: 600; font-family: var(--font-serif); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap; }
+.portfolio-outlook .outlook-note { display: block; font-size: 11px; color: var(--ink-3); margin-top: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.portfolio-outlook .outlook-note[hidden] { display: none; }
+/* 估计年化收益率方法说明 tooltip：复用 aria-describedby + data-i18n 双通道（键盘聚焦 / 鼠标 hover 均可触发）；
+   绝对定位、默认 display:none，hover / :focus-within 显示；不占布局、不遮挡相邻指标、不引发页面横向溢出。 */
+.portfolio-outlook .outlook-help-text {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  right: auto;
+  z-index: 30;
+  box-sizing: border-box;
+  max-width: 250px;
+  width: max-content;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  display: none;
+}
+.portfolio-outlook .outlook-metric:hover .outlook-help-text,
+.portfolio-outlook .outlook-metric:focus-within .outlook-help-text { display: block; }
+/* 方法说明 tooltip 绝对定位于指标下方，宽度（max-width 280px）超过窄卡片内容宽，
+   故需让 Outlook 卡片溢出可见，否则会被 .sum-card 共享的 overflow:hidden 裁切。
+   仅对 .portfolio-outlook 提升 overflow:visible（特异性高于 .sum-card），不影响其他摘要卡片；
+   tooltip 仅在 hover / :focus-within 瞬时浮起，不引发布局位移、不遮挡相邻指标常态、不造成页面横向溢出。 */
+.sum-card.portfolio-outlook { overflow: visible; }
+/* 持仓风险分析表方法说明：表头上标编号 + 表格下方常驻脚注（不新增 tooltip）。
+   ol.risk-method-notes 位于 .risk-scroll 之外、持仓风险分析 Card 之内，不依赖 hover / focus /
+   details / JS 状态，空状态或请求失败时仍可见；上标为原生 <a href="#..."> 链接，键盘可聚焦，
+   编号由 <ol> 的列表序号与 <li> 的 id 一一对应。窄作用域，不影响 Outlook .outlook-help-text。 */
+.risk-note-ref { font-size: 0.72em; line-height: 0; margin-left: 2px; }
+.risk-note-ref a { color: inherit; text-decoration: none; }
+.risk-note-ref a:focus-visible { outline: 2px solid var(--hairline-strong); outline-offset: 2px; border-radius: 2px; }
+.risk-method-notes { margin: 12px 0 0; padding-left: 1.35rem; font-size: 12px; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
+.risk-method-notes li { margin: 0 0 6px; }
+/* K1D：组合市值计算状态独立行——置于四张汇总卡片之后，整行展示；
+   不作为卡片插入卡片区；空态 display:none 不占空白；文案自然换行。 */
+.sum-note-row { width: 100%; margin: 0 0 22px; min-height: 0; }
+.sum-note {
+  font-size: 12px; line-height: 1.6; color: var(--warn-amber, #e0b25a);
+  overflow-wrap: anywhere; word-break: break-word; min-height: 0;
+}
+.sum-note:empty { display: none; }
+/* ── 方法论述 ── */
+/* 通用 .methodology：原有黄色方法说明 Box（边框 / 圆角 / 背景 / 左侧金线 / padding）。
+   其他优化器（经典 MV / 因子 MV / NCO / 风险预算 / HRP）由 JS 注入
+   `.opt-brief > .methodology`，Box 由 .opt-brief 承载，内部 methodology 去框。
+   本规则恢复 HEAD 原样，确保其他优化器方法说明 Box 完全不受影响。 */
+.methodology {
+  background: rgba(200,162,94,0.05); border: 1px solid rgba(200,162,94,0.16);
+  border-left: 2px solid var(--gold);
+  border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;
+  font-size: 12px; line-height: 1.75; color: #b8b4aa;
+}
+/* 顶部 Overview · Calculation Methodology 专属定向：去掉独立 Box，作为 Optimization
+   外层 Card 的自然导读正文。仅作用于 .optimization-overview（位于通用 .methodology
+   之后以同特异性胜出），不动通用 .methodology，因此其他优化器方法说明 Box 零误伤。 */
+.optimization-overview {
+  background: none; border: 0; border-left: 0;
+  border-radius: 0; padding: 0; margin-bottom: 22px;
+}
+.methodology strong, .methodology b { color: var(--ink); }
+.methodology strong { color: var(--gold-hi); letter-spacing: 0.04em; }
+/* ── 优化器分区「原理 + 参数」合并块 ──
+   参数区属于所在优化器分区内部，不再是独立顶级 .card。
+   .opt-brief 承担原 .methodology 的外观，内部 methodology 去边框，与参数区用发丝线分隔。 */
+.opt-brief {
+  background: rgba(200,162,94,0.05); border: 1px solid rgba(200,162,94,0.16);
+  border-left: 2px solid var(--gold); border-radius: 8px;
+  margin-bottom: 16px; overflow: hidden;
+}
+.opt-brief > .methodology {
+  background: transparent; border: none; border-left: none;
+  border-radius: 0; margin: 0;
+}
+.opt-settings { border-top: 1px solid rgba(200,162,94,0.18); padding: 13px 18px 15px; }
+/* L2.9：左侧金黄色强调线（纯视觉共用 class，复用 var(--gold)，与 .opt-brief/.methodology 一致 2px） */
+.accent-left-gold { border-left: 2px solid var(--gold); }
+/* L2.9：① 经典 MV 动态设置容器去掉 .opt-settings 的左右内边距/顶边框，
+   使「个股篮子 / 按标的调整预期收益 / 经典 MV 设置与诊断」三个折叠标题左边界与可用宽度一致；
+   保留 .opt-settings class 以维持 is-guest 登录锁与 .opt-settings .mv-* 内容样式。 */
+#mvSettingsCard { padding: 0; border-top: 0; }
+.opt-settings-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+/* L2.14: ②-⑤「参数与设置」与「全局约束」一级目录标题 15/700/gold/letter-spacing/uppercase；层级 > .mv-collapse-title (13/600) 与 .opt-settings-guest (13/400)。 */
+.opt-settings-title {
+  font-size: 15px; letter-spacing: 0.04em;
+  color: var(--gold-hi); font-weight: 700;
+  overflow-wrap: break-word;
+}
+.opt-settings-guest { display: none; font-size: 13px; color: var(--ink-3); letter-spacing: 0.04em; }
+.opt-settings.is-guest .opt-settings-guest { display: inline; }
+/* 受限设置组的小锁：仅游客态显示，小尺寸、跟随文字颜色，不抢主视觉 */
+.mv-lock { display: none; margin-left: 6px; color: var(--ink-3); line-height: 0; vertical-align: -1px; }
+.opt-settings.is-guest .mv-lock { display: inline-block; }
+/* 通用：任意带 is-guest 的祖先内，小锁均显示（本次优化标的 / 经典 MV 个股篮子等非 .opt-settings 区域复用同一 .mv-lock 组件） */
+.is-guest .mv-lock { display: inline-block; }
+/* 「单资产权重上限」行：锁前置到标题文字前方；margin-left 归零避免首行缩进，
+   margin-right:6px 维持锁与标题文字的小间距（与折叠标题「锁 → 标题」规则协调）；
+   垂直对齐沿用 .mv-lock 基类 vertical-align，桌面/移动端同一顺序。 */
+.opt-settings .mv-row-label .mv-lock { margin-left: 0; margin-right: 6px; }
+/* ── 优化器分区与卡片 ── */
+/* L2.14: ① (mvOptSec) 是首优化器，紧跟 globalConstraint（卡片 → 独立卡片 16-24px 目标）。
+   用 margin-top 22px 制造顶部外边距，避免与上一区块边界重合。 */
+#mvOptSec { margin-top: 22px; padding-top: 0; }
+/* L2.14: ② ③ ④ ⑤（非首个 opt-sec）：用 padding-top 28 制造顶部内边距（替代原 margin-top:6），
+   避免与上一区块 .opt-row margin-bottom 发生 collapse；同时确保 ①→② / ②→③ / ③→④ / ④→⑤
+   优化器方法区之间的净间距稳定落在 28-40px 目标区间。 */
+.opt-sec { margin: 0; padding-top: 28px; }
+/* ── 组合优化 8 张平级 Card：复用 .card 视觉（背景 / hairline 边框 / 14px 圆角 / padding / 22px 间距），
+   不新增颜色 token 与装饰。Card 自身已提供上下留白与边框，故 Card 内首层 .opt-sec 不再叠加 28px
+   顶部内距，首层区块标题也不再重复画顶部分隔线（避免一张 Card 内出现「卡片边框 + 内部分隔线」双线）。
+   #mvOptSec 原有 margin-top:22px 是「同卡片内首优化器」的上边距，卡片化后由 .card 间距承担，故归零。 */
+.card > .opt-sec { padding-top: 0; }
+.card > #mvOptSec { margin-top: 0; }
+.card > .opt-sec > .opt-sec-title:first-child,
+.card > .opt-sec > :first-child > .opt-sec-title:first-child,
+.card > .opt-sec-title:first-child { border-top: none; padding-top: 0; }
+/* ②③④⑤ 的写入容器：只承接 charts-frontier.js 的 innerHTML，本身不是 Card。
+   display:contents 让容器不生成盒子，四张优化器 Card 与其兄弟 Card 在同一布局序列内
+   （8 张 Card 连续平级、间距与宽度一致）；DOM 层级、ID、注入 API 均不变。
+   容器为空时也不产生盒子，不会留下空占位。 */
+#optGridCompare { display: contents; }
+/* ── 全局参数：一个区域标题 + 两个同级参数项（参与优化标的 / 单一证券最大权重）。
+   参数项外壳统一为一个轻量框（hairline 边框 + 10px 圆角 + panel-2 底 + 12/14 内距），
+   标题行统一为 13/600（以「参与优化标的」为参考标准），避免一个 Card 内出现多层厚卡片。
+   仅消费既有 token，不新增颜色变量与断点。 ── */
+/* 外层 Global Parameters 唯一 Card 视觉：统一边框 / 圆角 / 背景；内部两项不再各自成卡 */
+/* 外层 Global Parameters 唯一强调 Box：接管原 Overview 的黄色左边强调语言（复用 var(--gold) / 2px）。 */
+.global-params {
+  margin-top: 0;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--gold);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 14px 16px 11px;
+}
+.global-params-title { margin: 0 0 12px; }
+/* 保留既有「两项共享同外壳」规则（被前端契约锁定其源码文本，勿删）；
+   内部项 chrome 由下方 .global-params 作用域规则归零。 */
+.opt-param-item,
+.card .opt-settings#globalConstraint {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+/* 统一外壳后抹平两项原有的边界差异（顶部金线 / 左侧金色竖条 / 金色淡底），使两项外观一致。
+   注意：optimizer.css 里的 `.opt-settings#globalConstraint`（1 个 id + 1 个 class）晚于本文件加载，
+   会覆盖同权重的 ID 规则，故此处用 `.card .opt-settings#globalConstraint`（1 个 id + 2 个 class）
+   取得更高 specificity；#globalConstraint 的 class 属性本身被既有契约锁定，不能加新 class。 */
+/* 两项标题行同级同字号（optPoolBlock 的折叠标签 / 最大权重行标签） */
+.opt-param-item .mv-collapse-label,
+#globalConstraint .mv-row-label {
+  font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em;
+}
+/* 参数项内的标题行与控件、状态行沿用同一组垂直间距 */
+#globalConstraint .mv-settings-body { padding-top: 2px; }
+/* ── Global Parameters 内部项归零独立小卡 chrome（无独立圆角 / 背景 / 外边框 / 金色边框）──
+   仅消费既有 token，不新增颜色变量或布局框架；作用域限定在 .global-params 内，
+   不影响其他 Optimization Card。两项通过同一外壳声明共享参数项视觉。 */
+.global-params > .opt-param-item,
+.global-params .opt-settings#globalConstraint {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* 两项之间以 0–2px 自然间隔替代被删除的 hairline 分隔线，进一步收紧行距 */
+.global-params .opt-settings#globalConstraint { margin-top: 0; }
+/* 抹平 #globalConstraint 的金色顶边框 / 左侧金线 / 金色淡底（来自 .opt-settings / .accent-left-gold / optimizer.css）；
+   黄色左边只作用于 .global-params 外层，不作用到内部参数项。 */
+.global-params .opt-settings.accent-left-gold#globalConstraint { border-left: 0; }
+/* 移除两个折叠头之间 / 之后的 hairline 分隔线；min-height:30px（≈ 标签高 20.1px → 相邻标题可见间距≈10px，CDP 锁定）。 */
+.global-params .mv-collapse-head {
+  border-bottom: none;
+  padding: 4px 0;
+  min-height: 30px;
+}
+/* 展开内容相对 summary 轻微缩进；展开后 body 顶部留白 12px、底部留白约 18px，不恢复独立小 Card */
+.global-params .mv-collapse-body { padding: 12px 0 18px 12px; }
+
+/* 所有 Tab 页面级大 Card 统一内容 keyline：组合优化/组合信息/组合分析/风险分析/详细持仓。Card 1px border + padding-inline:34px = 真实可见 35px；仅作用页面级大 Card，不波及嵌套/表格/通用 .card。 */
+#mvOptCard, #optGridCompare > section.card, #optimizationSection,
+#inputSection, #chartArea > section.card, #panel-risk > section.card,
+#panel-details > section.card { padding-inline: 34px; }
+/* ①+② Parameter Settings 黄色外框（GP token）；margin-inline:0 继承 35px keyline，内部 padding 约 16px */
+#mvOptSettings,
+#factorSettingsCard {
+  box-sizing: border-box;
+  margin-top: 0; margin-inline: 0;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--gold);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 11px 16px;
+}
+#factorSettingsCard.opt-settings { border-top: 0; }
+/* 抹平 #mvSettingsCard（.opt-settings，内含「按标的调整 / 设置与诊断」两折叠）的既有小卡 chrome，使三个折叠项在 #mvOptSettings 框内视觉平级、无独立小卡 / 背景 / 圆角 / 金边。 */
+#mvOptSettings > #mvDynamicSettings > .opt-settings#mvSettingsCard {
+  border: 0; border-radius: 0; background: transparent; padding: 0;
+}
+#mvOptSettings .opt-params-head { margin: 0 0 6px; }
+/* 折叠头紧凑化：min-height 30px（≈ 标签高 20.1px → 相邻标题可见间距≈10px，CDP 锁定）/ padding 4px 0 / 无分隔线。 */
+#mvOptSettings .mv-collapse-head,
+#factorSettingsCard .mv-collapse-head {
+  border-bottom: none;
+  padding: 4px 0;
+  min-height: 30px;
+}
+#mvOptSettings .mv-collapse-body,
+#factorSettingsCard .mv-collapse-body { padding: 12px 0 18px 12px; }
+#mvBasketFoldPanel .mv-basket-toggle { margin-left: 0; }
+#mvBasketFoldPanel > .mv-basket-toggle,
+#mvBasketFoldPanel > .mv-collapse-count,
+#mvBasketFoldPanel > .mv-basket-sub { display: block; }
+/* ①+② 参数框内去参数行横线：通用 .mv-basket-head（~line 247）给 ① 篮子包裹层带 border-bottom:1px hairline；此处仅以稳定 ID 作用域覆盖，不修改通用规则、不影响框外其他篮子。 */
+/* ① 篮子折叠头抹平通用 .mv-basket-head 的底线（border-bottom:none）与 padding-bottom:8px；① 内部 .mv-settings-body 的 padding-top:2px 亦归零，使三个折叠头相邻标题可见间距统一≈10px。 */
+#mvOptSettings .mv-basket-head,
+#factorSettingsCard .mv-basket-head { border-bottom: none; padding-bottom: 0; }
+#mvSettingsCard .mv-settings-body { padding-top: 0; }
+#mvOptSettings .mv-collapse,
+#factorSettingsCard .mv-collapse { margin-top: 0; border-top: none; border-bottom: none; }
+
+/* ①–⑤ Overview 去黄框 + 节奏 token：段落 27px / Overview→Settings 25px（复制「组合优化总览」实测；仅命中 #panel-optimization 内五张优化器卡的 .opt-brief——即①②③④⑤ Overview，不含顶部 Overview(.optimization-overview)/Global Parameters/参数黄框/结果Card/其他 Tab；② 的 .factor-overview 本即 .opt-brief，一并覆盖）。 */
+#panel-optimization .opt-brief {
+  --opt-overview-para-gap: 27px; --opt-overview-to-settings: 25px;
+  background: none; border: 0; border-left: 0; border-radius: 0; padding: 0; margin-bottom: var(--opt-overview-to-settings);
+}
+#panel-optimization .opt-brief > .methodology { margin-bottom: 0; padding: 0; font-size: 12px; line-height: 1.75; }
+#panel-optimization .opt-brief .methodology > p.opt-method-para, .optimization-overview .methodology > p.opt-method-para { margin: 0; }
+#panel-optimization .opt-brief .methodology > p.opt-method-para + p.opt-method-para, .optimization-overview .methodology > p.opt-method-para + p.opt-method-para { margin-top: var(--opt-overview-para-gap); }
+/* L2.14: 优化器正式标题（A 级）— 18/700（serif），与 ①-⑤ 一致。层级高于「一级目录标题」(.opt-params-head / .opt-settings-title / .frontier-viewbar-title)。 */
+.opt-sec-title {
+  font-family: var(--font-serif); font-size: 18px; font-weight: 700;
+  margin: 0 0 12px; color: var(--ink); letter-spacing: 0.02em;
+  border-top: 1px solid var(--hairline);
+  padding-top: 18px; overflow-wrap: break-word;
+}
+/* ①-⑤ 主标题分隔线：复用「组合优化」.sec-header 的 hairline + 标题底 14px / 线下 18px 节奏；单一 class 五卡共用，③④⑤ 内容零改动，不影响其他 Tab 的 .sec-header。 */ .optimization-method-header { border-bottom: 1px solid var(--hairline); padding-bottom: 14px; margin-bottom: 18px; }
+/* L2.8：① 经典 MV「参数与设置」轻量分组标题（非大卡片/非折叠开关，仅内容分类） */
+/* L2.14: ① 一级目录标题 15/700/gold/letter-spacing；层级 > .mv-collapse-title (13/600)。 */
+.opt-params-head {
+  font-size: 15px; font-weight: 700; color: var(--gold-hi); letter-spacing: 0.04em;
+  margin: 0 0 10px; overflow-wrap: break-word;
+}
+/* ①+② 章节节奏 token：A=Overview→首标题 25px（复用 --opt-overview-to-settings）/ B=标题→内容 12px / C=章节间 28px；只被 .optimization-section-heading 消费，③④⑤ 与通用 h3/h4 零影响。 */
+#panel-optimization { --opt-heading-to-content: 12px; --opt-section-gap: 28px; }
+/* 一级章节标题 Typography 唯一权威：作用域 #panel-optimization（特异性 1,1,0 压过 .opt-params-head/.opt-settings-title/.frontier-viewbar-title 等同特异性基础类，消除源码顺序导致的 letter-spacing 不一致）；基准取② Factor MV 可见「参数与设置」文字 = 15px/700/0.04em(0.6px)/line-height 1.35(20.25px)/gold；② 内联 .opt-settings-title 强制继承以统一为 15px/700/0.04em，不影响并列 .opt-settings-guest muted 摘要。 */
+#panel-optimization .optimization-section-heading { font-family: var(--font-sans); font-size: 15px; line-height: 1.35; font-weight: 700; letter-spacing: 0.04em; color: var(--gold-hi); margin: 0 0 var(--opt-heading-to-content); overflow-wrap: break-word; }
+#panel-optimization .optimization-section-heading .opt-settings-title { font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+/* ①–⑤ 结果与分析二级标题（白/ink，无金）：14px/650/var(--ink)；层级低于一级章节标题，对齐 35px keyline，不影响其他 Tab */
+#panel-optimization .optimization-subsection-heading { font-family: var(--font-sans); font-size: 14px; line-height: 1.35; font-weight: 650; letter-spacing: normal; color: var(--ink); margin: 0 0 12px; overflow-wrap: break-word; }
+/* 结果与分析内部：相邻二级标题之间 24px（首个二级标题紧接一级标题，由 12px 标题→内容承担） */
+#panel-optimization .opt-sec > .optimization-subsection-heading ~ .optimization-subsection-heading { margin-top: 24px; }
+/* L2.14+：① 有效前沿二级标题（专属语义类 .frontier-viewbar-title）下间距 12→14px，使其与图表控件更松弛；不影响优化组合/聚类结果→Card 的 12px，不改标题字号。 */
+#panel-optimization .frontier-viewbar-title.optimization-subsection-heading { margin-bottom: 14px; }
+#mvOptSettings, #factorSettingsCard { margin-bottom: var(--opt-section-gap); } #frontierChart { margin-bottom: 10px; } /* ①② 参数框 / ③④⑤ 模型设置框→下一块 28px；① 图表→图例 10px（图例→统一 Note 12px 由 .frontier-legend 承担，Note→优化组合 28px 由 .frontier-semantics-note 承担） */
+/* L2.14: ②-⑤ + 全局约束 卡片头：① → 结果卡 与 ②→③/③→④/④→⑤ 优化器方法区之间 净间距 ≥28px。
+   ①→② 等价于 mvOptSec.opt-row 底 → optGridCompare.②.opt-sec 顶；
+   通过 opt-sec padding-top 28 制造上边距（不与上一区块 margin-bottom 发生 collapse），
+   同时 .opt-row margin-bottom 归零避免重复叠加；总净间距 = 28px，落 28-40 目标区间。 */
+.opt-row { display: flex; gap: 16px; margin: 0; flex-wrap: wrap; }
+/* L2.14: ② 因子设置块→结果卡 净间距 24px（桌面+移动均生效；原 0px 粘连）。 */
+#factorSettingsCard + .opt-row { margin-top: 24px; }
+.opt-card {
+  flex: 1; min-width: 290px; max-width: 100%; background: var(--panel-2);
+  border: 1px solid var(--hairline); border-radius: 12px; padding: 18px;
+}
+.opt-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.03em; color: var(--ink); overflow-wrap: break-word; }
+.opt-stats { display: flex; gap: 14px; font-size: 11px; color: var(--ink-3); flex-wrap: wrap; letter-spacing: 0.04em; }
+.opt-stats b { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* 320px 起不产生页面级横向滚动：宽表由自身容器承接横向滚动，不删除列、不压缩数字、不隐藏或裁切内容；375px 以上容器宽度充足时 scrollWidth===clientWidth，布局零变化。 */
+.opt-table-wrap { margin-top: 12px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.opt-wt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.opt-wt-table th {
+  text-align: left; padding: 8px 10px 6px; border-bottom: 1px solid var(--hairline-strong);
+  font-weight: 500; font-size: 10px; color: var(--ink-3); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.opt-wt-table td { padding: 5px 10px; border-bottom: 1px solid var(--hairline); color: var(--ink-2); }
+.opt-wt-table tr:hover td { background: rgba(236,233,226,0.025); }
+.opt-bar { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; opacity: 0.9; }
+/* 风险贡献连续色谱说明（结果区仅一处；渐变与刻度位置由 risk-spectrum.js 用同一映射生成，此处不定义色值/位置）：
+   与 .opt-card 的 18px 内边距对齐 → 左缘与结果表一致；无边框、无背景、无独立 Card。 */
+.rc-spectrum { display: flex; align-items: center; justify-content: flex-start; gap: 20px; flex-wrap: wrap; margin: 12px 0 0; padding: 0; font-size: 11px; color: var(--ink-3, #8f8b81); }
+.rc-spectrum-label { align-self: flex-start; line-height: 8px; color: var(--ink-2, #b8b3a8); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+.rc-spectrum-scale { flex: 0 0 128px; max-width: 128px; min-width: 0; }
+.rc-spectrum-gradient { display: block; height: 8px; border-radius: 2px; }
+.rc-spectrum-ticks { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3px; font-size: 10px; line-height: 1.2; }
+@media (max-width: 640px) { .rc-spectrum { flex-direction: column; align-items: stretch; gap: 6px; } .rc-spectrum-label { align-self: flex-start; line-height: 1.4; } .rc-spectrum-scale { flex: 1 1 auto; width: 100%; max-width: none; } }
+.opt-wt-inner { margin-top: 10px; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.opt-wt-inner .opt-wt-table { font-size: 11px; }
+.opt-wt-inner .opt-wt-table th { font-size: 10px; padding: 4px 8px; }
+.opt-wt-inner .opt-wt-table td { padding: 3px 8px; }
+.muted { color: var(--ink-3); font-size: 12px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+/* ── 768px：随职责迁出的摘要 / opt-row 布局 + 优化器专属标题收缩（L4-A）── */
+@media (max-width: 768px) {
+  .summary-row { gap: 10px; }
+  .sum-val { font-size: 20px; } /* 窄屏总市值安全缩小，配合 overflow-wrap 避免右侧裁切 */
+  .sum-note-row { margin-bottom: 16px; }
+  .opt-row { flex-direction: column; }
+  /* L4-A ④：仅 h3 级优化器标题（.opt-sec-title）在 768px 收缩一档；
+     h4 及以下（设置组 / 卡片标题：.opt-params-head / .frontier-viewbar-title / .opt-card h4 / .opt-settings-title）
+     按规范不收缩，保持桌面尺寸，避免窄屏过度压缩。 */
+  .opt-sec-title { font-size: 16px; }
+  /* 移动端：所有 Tab 页面级大 Card 回归 ~18px 内容边距（不把桌面 35px 带到窄屏），
+     避免挤压内容、使内部 .opt-card(min-width:290px) / 密集表横向溢出（如 375/390px）。
+     仅覆盖页面级大 Card，不波及嵌套结果/指标/图表/表格 Card 或表格滚动容器自身 padding。 */
+  #mvOptCard,#optGridCompare>section.card,#optimizationSection,#inputSection,#chartArea>section.card,#panel-risk>section.card,#panel-details>section.card{padding-inline:18px}
+}
+/* L2.15: 极窄屏（≤360px，典型 320px）下，父容器可用宽已 ≤ 卡片 min-width:290px
+   加页面留白，min-width 会强制卡片撑出横向溢出。此处仅把 min-width 归零，
+   让卡片收缩到父容器宽度；不改 flex / padding / margin / 字体 / 按钮，
+   不影响 375px 及以上、平板与桌面布局。 */
+@media (max-width: 360px) {
+  .opt-card { min-width: 0; }
+}
+
+/* ═════════════════════════════════════
+   结果分析区域（计算底稿 + AI 提问）：内部不画横向分隔线
+   —— 两个区块标题共用 .opt-sec-title（自带 border-top:hairline + padding-top:18px）：
+      ·「计算底稿」(#analysisDraftTitle) 的上边线承担与 HRP 分区的视觉边界 ⇒ 原样保留；
+      ·「AI 提问」(.analysis-ai-title) 不开启新分区 ⇒ 只去掉这一条 border-top，
+        区块之间仅保留正常垂直留白（padding-top 与其它标题一致，不额外加减）。
+   只覆盖 border-top：font-family / font-size / font-weight / color / letter-spacing /
+   line-height / margin / padding 全部沿用全局 .opt-sec-title，不复制整套标题样式。
+   同文件同 specificity、位于 .opt-sec-title 规则之后 ⇒ 按源顺序生效，无需依赖兄弟 /
+   父级结构的伪类选择器、伪元素或内联 style，也不引入背景、阴影、圆角或卡片包装。
+   ═══════════════════════════════════ */
+.analysis-ai-title { border-top: none; }
+
+/* ═════════════════════════════════════
+   Portfolio 四 Tab 工作区（阶段 2C-Visual-Fix：Tab 导航边框收口）
+   职责：Tab 栏不形成全宽封闭容器——容器只保留一条底部基准线，不设顶部 /
+         左侧 / 右侧边框，不设外层圆角，背景与页面自然融合。
+   可发现性继续由：相邻 Tab 弱分隔 + 选中态多通道（字重 / 背景 / 边框 /
+         内缩金色底边）+ hover + focus-visible 承担。
+   变量只消费 app.css :root 定义；不引入强制优先级声明；不新增媒体查询
+   （窄屏依赖容器横向滚动，不压缩、不截断、不缩写 Tab 文案）。
+   选中态不依赖单一颜色：同时用文字加粗 + 背景层级 + 边框 + 内缩金色底边表达。
+   ═══════════════════════════════════ */
+.portfolio-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  margin: 20px 0 14px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+.portfolio-tab {
+  position: relative;
+  flex: 0 0 auto;
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font: 600 15px/1.2 "Inter", system-ui, -apple-system, sans-serif;
+  padding: 9px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+/* 相邻 Tab 之间的弱分隔：内缩竖线，上下留白，不与容器底部基准线交叉 */
+.portfolio-tab + .portfolio-tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: var(--hairline);
+}
+.portfolio-tab:hover {
+  color: var(--ink);
+  background: rgba(236, 233, 226, 0.07);
+}
+.portfolio-tab[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: var(--hairline);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--gold, #c9a24b);
+}
+.portfolio-tab:focus-visible {
+  outline: 2px solid var(--gold, #c9a24b);
+  outline-offset: 2px;
+}
+/* 面板隐藏：原生 hidden 即移出布局 / 焦点序列 / 无障碍树；显式兜底防组件 display 覆盖 */
+.portfolio-tabpanel[hidden] { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   L3 追加规则（必须位于 768px 包装块之后、文件末尾，不得进入上方迁移块区域）
+   ───────────────────────────────────────────────────────────────────────────
+   frontend-css-cascade-contract 的 reconstructOriginalApp 按 MIGRATION_RANGES
+   长度对上方「迁移块区域」做连续切片重建原 app.css；任何插入该区域的行都会使
+   后续块切片错位（典型症状：.summary-row 基础 gap 16px 重建为 768px 的 10px）。
+   下列两条规则系 L3 语义治理新增，与迁移块无职责关联，故置于块区域之外。
+   ═══════════════════════════════════════════════════════════════════════ */
+/* L3：总览标题由 <strong> 升级为 <h3>，中性化 UA 默认字号/字重/外边距，保持与原文 <strong> 一致视觉 */
+.methodology h3 { font-size: inherit; font-weight: 700; margin: 0; line-height: inherit; overflow-wrap: break-word; }
+/* L3：#draftViewTitle 内联样式迁移（等价视觉：margin:0; font-size:15px） */
+.draft-panel-title { margin: 0; font-size: 15px; overflow-wrap: break-word; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   登录态账户头像（导航栏 #userStatus 内原生 details / summary，DOM 由 auth-ui.js 生成）
+   与 L3 规则同置于迁移块区域之外的文件末尾：app.css 受 596 行硬上限与重建规模约束，
+   已无行余量。本段只消费 app.css :root 已有 gold / panel / ink / paper-ink token，不新增颜色变量；
+   不改动 details / summary / 完整邮箱 / 退出按钮的 DOM 与原生展开机制。
+   ═══════════════════════════════════════════════════════════════════════ */
+.user-badge.logged-in { padding: 0; }
+.account-avatar {
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%; list-style: none; cursor: pointer;
+  background: var(--gold); border: 1px solid var(--gold); color: var(--paper-ink);
+  font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0;
+}
+.account-avatar::-webkit-details-marker { display: none; }
+.account-avatar::marker { content: ""; }
+.account-avatar:hover,
+.account-details[open] .account-avatar { background: var(--gold-hi); border-color: var(--gold-hi); box-shadow: 0 0 0 2px var(--gold-dim); }
+.account-avatar:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.account-email {
+  position: absolute; top: calc(100% + 6px); right: 24px; z-index: 1;
+  padding: 8px 12px; background: var(--panel); border: 1px solid var(--gold);
+  border-radius: 8px; color: var(--ink); font-size: 12px; font-weight: 400;
+}
+/* ③④⑤ 系统固定模型设置：复用黄色参数框视觉 + 现有 .mv-collapse-head 折叠组件（默认收起 / 无登录锁 / 无状态变量） */
+.opt-model-settings { margin: 0 0 18px; border: 1px solid var(--hairline); border-left: 2px solid var(--gold); border-radius: 12px; background: var(--panel-2); padding: 11px 16px; }
+.opt-model-settings .mv-collapse { margin-top: 0; } .opt-model-settings .mv-collapse-head { min-height: 30px; padding: 4px 0; border-bottom: none; } .opt-model-settings .mv-collapse-body { padding: 8px 0 2px; }
+.opt-model-body { font-size: 12px; line-height: 1.75; color: var(--ink-3); overflow-wrap: break-word; }
+/* 因子暴露表专属 sticky 首列：底色取 .card 的 var(--panel)（非 --panel-2）；hover 以同色叠加复刻通用行 rgba(236,233,226,0.025)，不透明、不穿透；右侧沿用 subtle divider，不加阴影。 */
+.factor-exposure-table th:first-child, .factor-exposure-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--hairline-strong); }
+.factor-exposure-table th:first-child { z-index: 2; }
+.factor-exposure-table tr:hover td:first-child { background: linear-gradient(rgba(236,233,226,0.025), rgba(236,233,226,0.025)), var(--panel); }

@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Risk Zoo · Portfolio Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/optimizer-ui.css">
+<link rel="stylesheet" href="css/optimizer.css">
+<link rel="stylesheet" href="css/landing.css">
+<link rel="stylesheet" href="css/portfolio-switcher.css">
+<script src="js/rz-hero-frontier.js"></script>
+<script src="js/landing-ui.js"></script>
+<script src="js/i18n-messages.js"></script>
+<script src="js/i18n-core-messages.js"></script>
+<script src="js/i18n-auth-messages.js"></script>
+<script src="js/i18n-landing-messages.js"></script>
+<script src="js/i18n-portfolio-input-messages.js"></script>
+<script src="js/i18n-portfolio-analysis-messages.js"></script>
+<script src="js/i18n-optimization-method-messages.js"></script>
+<script src="js/i18n-optimization-factor-messages.js"></script>
+<script src="js/i18n-optimization-result-messages.js"></script>
+<script src="js/i18n-core.js"></script>
+</head>
+<body>
+<div id="tooltip" class="tip-hidden"></div>
+
+<!-- 登录模态框（L5：支持登录 / 注册 / 忘记密码 三种模式） -->
+<div id="loginModal" class="modal-overlay">
+  <div class="modal-box">
+    <h2 id="loginModalTitle" data-i18n="auth.modal.login.title">登录 Risk Zoo</h2>
+
+    <div class="form-grp">
+      <label for="email" data-i18n="auth.modal.email.label">邮箱地址</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-grp" id="passwordGroup">
+      <label for="password" id="passwordLabel" data-i18n="auth.modal.password.label">密码</label>
+      <input type="password" id="password" data-i18n-placeholder="auth.modal.password.placeholder" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <div class="form-grp" id="confirmGroup" style="display:none">
+      <label for="confirmPassword" data-i18n="auth.modal.confirm.label">确认密码</label>
+      <input type="password" id="confirmPassword" data-i18n-placeholder="auth.modal.confirm.placeholder" placeholder="请再次输入密码" autocomplete="new-password">
+    </div>
+
+    <p class="auth-hint" id="forgotHint" style="display:none" data-i18n="auth.modal.forgot.hint">我们将向你的邮箱发送密码重置链接。</p>
+
+    <div class="auth-links login-only" id="forgotLink" style="display:none">
+      <a href="#" data-i18n="auth.modal.forgotLink" onclick="setAuthMode('forgot'); return false;">忘记密码？</a>
+    </div>
+
+    <div class="btn-row" id="authBtnRow">
+      <button class="btn-p" id="primaryAuthBtn" type="button" data-i18n="auth.modal.login.submit" onclick="handlePrimaryAuth()">登录 Risk Zoo</button>
+    </div>
+
+    <div class="auth-divider login-only" id="googleDivider" style="display:none"><span data-i18n="auth.modal.divider">或</span></div>
+    <div class="social-row login-only" id="socialRow" style="display:none">
+      <button type="button" class="social-btn google-btn" id="googleLoginBtn"
+              data-i18n-aria="auth.modal.google" data-i18n-title="auth.modal.google"
+              onclick="handleGoogleLogin()" aria-label="使用 Google 登录" title="使用 Google 登录">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="auth-switch" id="authSwitch"></div>
+
+    <div id="loginMessage" class="login-msg"></div>
+  </div>
+</div>
+
+<!-- 待验证模态框（L5：注册后 / 未验证邮箱登录时展示；不加载远端持仓/偏好/NAV/旧结果） -->
+<div id="verifyEmailModal" class="modal-overlay">
+  <div class="modal-box">
+    <h2 data-i18n="auth.verify.title">验证你的邮箱</h2>
+    <p class="verify-text"><span data-i18n="auth.verify.body">Risk Zoo 账号已经创建。请打开验证邮件并点击其中的链接。</span><br><span data-i18n="auth.verify.addrLabel">验证邮箱：</span><strong id="verifyEmailAddr"></strong></p>
+    <p class="verify-hint" data-i18n="auth.verify.hint">没有看到邮件？请检查垃圾邮件或推广邮件，并确认邮箱地址填写正确。</p>
+    <div class="btn-row">
+      <button class="btn-p" id="iVerifiedBtn" type="button" data-i18n="auth.verify.iVerified" onclick="handleRefreshVerification()">我已完成验证</button>
+      <button class="btn-s" id="resendVerifyBtn" type="button" data-i18n="auth.verify.resend" onclick="handleResendVerification()">重新发送验证邮件</button>
+    </div>
+    <div class="auth-links" style="justify-content:center;margin-top:8px">
+      <a href="#" data-i18n="auth.verify.signout" onclick="handleLogout(); return false;">退出登录</a>
+    </div>
+    <div id="verifyMessage" class="login-msg"></div>
+  </div>
+</div>
+
+<!-- 重置邮件已发送确认框（L5.8：密码重置发送成功后独立确认状态；不含输入框/Google/注册/重发/顶tab） -->
+<div id="resetSentModal" class="modal-overlay">
+  <div class="modal-box">
+    <h2 data-i18n="auth.resetSent.title">重置邮件已发送</h2>
+    <p class="verify-text" data-i18n="auth.resetSent.body">如果该邮箱已注册，密码重置邮件已经发送。请检查收件箱、垃圾邮件或推广邮件。</p>
+    <p class="verify-text" id="resetSentNetworkHint" data-i18n="wb.reset.networkHint" hidden>重置邮件中的链接由 Google 服务提供，请在能够访问 Google 服务的网络环境下打开该链接。</p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn-p" type="button" data-i18n="auth.modal.switch.backToLogin" onclick="closeResetSentModal(); showLoginModal();">返回登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 受限参数提示：不含任何认证逻辑，「登录」按钮直接转交上方既有登录弹窗 -->
+<div id="loginHintModal" class="modal-overlay">
+  <div class="modal-box modal-box-sm">
+    <p class="login-hint-text" data-i18n="auth.hint.loginRequired">登录后即可调整优化参数。</p>
+    <div class="btn-row">
+      <button class="btn-p" data-i18n="auth.hint.login" onclick="gotoLoginFromHint()">登录</button>
+      <button class="btn-s" data-i18n="auth.hint.cancel" onclick="closeLoginHint()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 顶部导航 -->
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <p class="nav-title">Risk <em>Zoo</em></p>
+      <span class="nav-sub">Portfolio Lab</span>
+    </div>
+    <div class="nav-right">
+      <a class="nav-help-link" href="https://github.com/bnycx/risk-zoo" target="_blank" rel="noopener noreferrer" data-i18n="nav.userGuide">使用说明</a>
+      <a class="nav-help-link" href="https://github.com/bnycx/risk-zoo/issues" target="_blank" rel="noopener noreferrer" data-i18n="nav.feedback">反馈</a>
+      <span class="lang-switch" role="group" data-i18n-aria="lang.groupLabel" aria-label="Language">
+        <button class="lang-opt" type="button" data-lang="zh" aria-pressed="false">中文</button><span aria-hidden="true"> | </span><button class="lang-opt" type="button" data-lang="en" aria-pressed="true">English</button>
+      </span>
+      <span class="user-badge" id="userStatus">👤 游客</span>
+      <button class="btn-ghost" id="loginBtn" onclick="showLoginModal()">登录</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <h1 class="sr-only" data-i18n="app.mainHeading">投资组合优化实验室</h1>
+  <!-- ========== 欢迎页 landing：游客 / 登录态未判定时展示完整介绍；登录回访折叠为紧凑欢迎条。
+       显隐由 <html data-lp> 决定（js/landing-ui.js 在 head 同步写入，避免登录态载入闪烁）；
+       无 JS 或属性缺失时的默认态就是「完整 landing」，不依赖任何接口与游客额度。 ========== -->
+  <div class="lp-welcome" id="lpWelcome">
+    <p class="lp-welcome-text" data-i18n="landing.welcome.text">欢迎回来。可以直接进入下方输入区，或展开产品介绍。</p>
+    <div class="lp-welcome-actions">
+      <button type="button" class="lp-btn lp-btn-quiet" id="lpExpandBtn" aria-expanded="false" aria-controls="landing">展开介绍</button>
+      <button type="button" class="lp-btn lp-btn-gold" id="lpWelcomeCta" data-lp-target="inputSection" data-i18n="landing.welcome.cta">开始配置组合</button>
+    </div>
+  </div>
+
+  <div id="landing">
+    <header class="hero lp-hero">
+      <div class="lp-hero-copy">
+        <div class="hero-eyebrow" data-i18n="landing.hero.eyebrow">Portfolio Analytics &amp; Optimization</div>
+        <h2 data-i18n-aria="landing.hero.title.aria"><span class="hero-phrase"><span class="hero-verb" data-i18n="landing.hero.title.analyze">Analyze</span><span class="hero-object" data-i18n="landing.hero.title.portfolios">portfolios.</span></span> <span class="hero-phrase"><span class="hero-verb" data-i18n="landing.hero.title.understand">Understand</span><span class="hero-object" data-i18n="landing.hero.title.risks">risks.</span></span> <span class="hero-phrase"><span class="hero-verb" data-i18n="landing.hero.title.compare">Compare</span><span class="hero-object" data-i18n="landing.hero.title.strategies">strategies.</span></span></h2>
+        <p class="lp-lede" data-i18n="landing.hero.lede">See how a portfolio is structured, which holdings show greater downside and tail risk, and how different optimization methods reshape the allocation.</p>
+        <div class="lp-cta">
+          <button type="button" class="lp-btn lp-btn-gold lp-btn-lg" id="lpCtaPrimary" data-lp-target="inputSection" data-i18n="landing.hero.ctaPrimary">Analyze My Portfolio</button>
+          <button type="button" class="lp-btn lp-btn-quiet lp-btn-lg" id="lpCtaSample" data-lp-target="panel-analysis" data-i18n="landing.hero.ctaSample">View Sample Portfolio</button>
+        </div>
+        <p class="lp-allocation-hint"><span data-i18n="landing.hero.allocationHint">什么是资产配置？查看</span><a class="lp-allocation-link" href="https://github.com/bnycx/risk-zoo" target="_blank" rel="noopener noreferrer" data-i18n="landing.hero.allocationGuide">使用说明</a></p>
+        <div class="hero-meta">
+          <span data-i18n="landing.hero.meta.analyticalViews">3 Analytical Views</span><span data-i18n="landing.hero.meta.riskDimensions">10 Risk Dimensions</span><span data-i18n="landing.hero.meta.optimizationStrategies">5 Optimization Strategies</span><span data-i18n="landing.hero.meta.candidateAllocations">7 Candidate Allocations</span><span data-i18n="landing.hero.meta.historyWindow">Up to 10 Years of History</span>
+        </div>
+      </div>
+
+      <aside class="lp-hero-visual" aria-label="组合优化视觉图" data-i18n-aria="landing.hero.visualAria">
+        <div class="lp-opt-card">
+          <div class="lp-opt-plot">
+            <svg
+              id="lpHeroFrontier"
+              class="lp-opt-svg"
+              viewBox="0 0 600 430"
+              role="img"
+              data-i18n-aria="landing.hero.visual.aria"
+              aria-label="组合风险收益空间示意图：横轴为波动率、纵轴为预期收益率，两者均为示意表达。图中包含候选组合散点、有效前沿、低效边界、最大夏普组合与当前组合，仅用于说明输出形态，不是实时市场计算结果。"
+              preserveAspectRatio="xMidYMid meet"
+            ></svg>
+          </div>
+        </div>
+      </aside>
+    </header>
+
+    <section class="lp-bento" id="lpPreview">
+      <article class="lp-tile"><h3 data-i18n="landing.card.portfolioAnalysis.title">Portfolio Analysis</h3><p data-i18n="landing.card.portfolioAnalysis.body">Review portfolio value, asset weights, and distribution across holdings, listing markets, sectors, and look-through exposures.</p></article>
+      <article class="lp-tile"><h3 data-i18n="landing.card.riskAnalysis.title">Risk Analysis</h3><p data-i18n="landing.card.riskAnalysis.body">Compare volatility, downside deviation, VaR, CVaR, and historical drawdowns across individual assets.</p></article>
+      <article class="lp-tile"><h3 data-i18n="landing.card.portfolioOptimization.title">Portfolio Optimization</h3><p data-i18n="landing.card.portfolioOptimization.body">Compare five optimization strategies and seven candidate allocations by expected return and model risk.</p></article>
+    </section>
+
+    <section class="lp-steps" aria-labelledby="lpStepsTitle">
+      <h2 id="lpStepsTitle" data-i18n="landing.steps.title">三步完成</h2>
+      <ol class="lp-step-list">
+        <li><span class="lp-step-n">01</span><b data-i18n="landing.steps.s1.title">Enter Holdings</b><span data-i18n="landing.steps.s1.body">Enter tickers, shares, virtual holdings, and representative-asset links.</span></li>
+        <li><span class="lp-step-n">02</span><b data-i18n="landing.steps.s2.title">Run the Analysis</b><span data-i18n="landing.steps.s2.body">Review portfolio value, asset-level risk, and candidate allocations.</span></li>
+        <li><span class="lp-step-n">03</span><b data-i18n="landing.steps.s3.title">Compare Results</b><span data-i18n="landing.steps.s3.body">Compare asset distribution, risk measures, and optimization strategies.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <!-- ========== Portfolio 四 Tab 工作区（阶段 2A） ========== -->
+  <div class="portfolio-tabs" role="tablist" aria-label="Portfolio sections">
+    <button type="button" class="portfolio-tab" role="tab" id="tab-info" aria-controls="panel-info" aria-selected="false" data-i18n="portfolio.info.title">组合信息</button>
+    <button type="button" class="portfolio-tab" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="true" data-i18n="portfolio.analysis.title">组合分析</button>
+    <button type="button" class="portfolio-tab" role="tab" id="tab-risk" aria-controls="panel-risk" aria-selected="false" data-i18n="portfolio.risk.title">风险分析</button>
+    <button type="button" class="portfolio-tab" role="tab" id="tab-optimization" aria-controls="panel-optimization" aria-selected="false" data-i18n="optimization.sectionTitle">组合优化</button>
+    <button type="button" class="portfolio-tab" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" data-i18n="portfolio.details.title">详细持仓</button>
+  </div>
+
+  <section class="portfolio-tabpanel" id="panel-info" role="tabpanel" aria-labelledby="tab-info" hidden>
+  <!-- ========== 输入区域（组合信息） ========== -->
+  <section class="card" id="inputSection">
+    <div class="sec-header">
+      <h2><span data-i18n="portfolio.info.title">组合信息</span></h2>
+      <span class="sec-hint" data-i18n="portfolio.info.hint">输入股票代码和持仓股数，点击开始优化查看分析</span>
+    </div>
+
+    <div class="ticker-format-help" id="tickerFormatHelp" data-i18n-aria="portfolio.tickerFormat.title" aria-label="证券代码格式说明">
+      <h3 class="tfh-title" data-i18n="portfolio.tickerFormat.title">证券代码格式</h3>
+      <p class="tfh-body"><span data-i18n="portfolio.tickerFormat.lead">本站使用 Yahoo Finance / yfinance 证券代码。美股通常直接输入英文代码，例如 AAPL；港股使用代码加 .HK，例如 0700.HK；上海 A 股使用代码加 .SS，例如 600519.SS；深圳 A 股使用代码加 .SZ，例如 300750.SZ。</span><strong data-i18n="portfolio.tickerFormat.emphasis">上海后缀是 .SS，不是 .SH。</strong><span data-i18n="portfolio.tickerFormat.tail">提交后请核对系统识别的证券名称、交易所、报价货币和最新价格。</span></p>
+      <ul class="tfh-examples">
+        <li><span class="tfh-tag" data-i18n="portfolio.tickerFormat.us">美股</span><code>AAPL</code></li>
+        <li><span class="tfh-tag" data-i18n="portfolio.tickerFormat.hk">港股</span><code>0700.HK</code></li>
+        <li><span class="tfh-tag" data-i18n="portfolio.tickerFormat.shanghai">上海 A 股</span><code>600519.SS</code></li>
+        <li><span class="tfh-tag" data-i18n="portfolio.tickerFormat.shenzhen">深圳 A 股</span><code>300750.SZ</code></li>
+      </ul>
+      <p class="tfh-note" data-i18n="portfolio.tickerFormat.note">少数跨市场、双柜台或特殊产品的代码及报价货币可能不同，请以系统识别结果为准。</p>
+    </div>
+
+    <!-- 浏览器式组合标签条：仅登录用户在列表成功后显示；Guest 永久隐藏且从不请求列表 API。
+         位于格式说明之后、折叠头之前，恒常可见（折叠只隐藏证券输入区）；普通 group 语义，
+         不复用顶层 .portfolio-tab 的 tablist/tab 合同。标签由 portfolio-switcher-ui.js 渲染。 -->
+    <div class="portfolio-browser-tabs" id="portfolioSwitcher" role="group"
+         aria-labelledby="portfolioSwitcherLabel" hidden>
+      <span class="sr-only" id="portfolioSwitcherLabel" data-i18n="portfolio.switcher.groupLabel">组合切换</span>
+      <div class="portfolio-browser-tabs__scroll" id="portfolioSwitcherList"></div>
+      <span class="pf-switcher-error" id="portfolioSwitcherError" role="status" aria-live="polite" hidden></span>
+    </div>
+
+    <!-- 阶段 J1：组合信息轻量折叠（disclosure）。只隐藏内容、不销毁 DOM、不重置任何业务状态；
+         折叠态为页面会话级，不落库、不进偏好、不写 localStorage。L2.3：折叠标题统一复用
+         .mv-collapse-head / .mv-caret / .mv-collapse-title / .mv-collapse-count（与「按标的调整预期收益」同款）。 -->
+    <div class="mv-collapse" id="portfolioInfoBlock">
+      <button type="button" class="mv-collapse-head" id="portfolioInfoToggle"
+              aria-expanded="true" aria-controls="portfolioInfoBody">
+        <span class="mv-caret" aria-hidden="true">▶</span>
+        <span class="mv-collapse-title"><span id="portfolioInfoToggleLabel" data-i18n="portfolio.info.collapse">收起输入</span><span class="mv-collapse-count" id="portfolioInfoSummary" role="status" aria-live="polite" data-i18n="portfolio.info.loading">（正在加载持仓…）</span></span>
+      </button>
+
+      <div class="mv-collapse-body" id="portfolioInfoBody">
+
+    <div class="input-table-wrap">
+      <table class="input-table" id="inputTable">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th data-i18n="portfolio.input.ticker">股票代码</th>
+            <th data-i18n="portfolio.input.shares">持仓股数</th>
+            <th class="virtual-col" data-i18n="portfolio.input.virtualHolding">虚拟持仓</th>
+            <th class="rep-col" data-i18n="portfolio.input.proxy">代理</th>
+            <th style="width:40px"></th>
+          </tr>
+        </thead>
+        <tbody id="inputTbody"></tbody>
+      </table>
+    </div>
+    <div class="input-actions">
+      <button class="btn-add" onclick="addRow()" data-i18n="portfolio.input.addHolding">＋ 添加一行</button>
+      <span class="value-quota-hint" id="valueQuotaHint" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="identity-error-banner" id="identityErrorBanner" role="alert" aria-live="polite" hidden></div>
+    <div class="identity-legacy-warn" id="identityLegacyWarn" hidden></div>
+
+    </div><!-- /portfolioInfoBody -->
+    </div><!-- /portfolioInfoBlock -->
+  </section>
+  </section><!-- /panel-info -->
+
+  <!-- ========== ①/② 优化器分区内「参数设置」样式（非顶级 card，随分区内联） ==========
+       颜色一律走站点深色令牌（--ink / --ink-2 / --ink-3 / --panel-2 / --hairline-strong）。
+       历史问题：此处曾用 var(--text,#222) / var(--muted,#888) / var(--input-bg,#fff) 等
+       未定义变量，深色页面上回退成浅色主题值 → 标签近乎不可见。 -->
+
+  <!-- ========== 图表区（组合分析 Tab 面板内容） ========== -->
+  <section class="portfolio-tabpanel" id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis">
+  <div id="chartArea">
+    <!-- 组合分析顶部入口：与风险分析 Card 1 同构（.card .risk-card 容器 + .sec-header/h2 标题
+         + .risk-box-note 介绍 + .risk-toolbar 实心按钮）。按钮保留 .btn-calc-value 供
+         calculation-controller / quota-ui 现有事件与 disabled 生命周期绑定，不复制第二个按钮。 -->
+    <section class="card risk-card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.analysis.title">组合分析</span></h2>
+      </div>
+      <p class="risk-box-note" data-i18n="portfolio.analysis.intro">查看当前组合的市值、持仓概况及年初至今表现。分析结果基于当前持仓，不代表账户的实际投资回报。</p>
+      <div class="risk-toolbar">
+        <button type="button" class="btn-calc-value risk-update-btn" onclick="calculatePortfolioValue()"
+                data-i18n="portfolio.valuation.calculate"
+                data-i18n-aria="portfolio.valuation.calculateTitle"
+                data-i18n-title="portfolio.valuation.calculateTitle"
+                title="分析当前组合的市值与年初至今表现"
+                aria-label="分析组合">分析组合</button>
+      </div>
+    </section>
+    <!-- 摘要卡片 + 状态行（组合分析 Tab 首部；#summaryRow 与 #sumNoteRow 保持兄弟，#sumNoteRow 在 #summaryRow 之后、不嵌套） -->
+    <div class="summary-row" id="summaryRow">
+      <div class="sum-card"><span class="sum-label" data-i18n="portfolio.summary.totalMarketValue">组合总市值</span><span class="sum-val" id="sumTotal">—</span></div>
+      <div class="sum-card"><span class="sum-label" data-i18n="portfolio.summary.holdingCount">持仓数量</span><span class="sum-val" id="sumCount">—</span></div>
+      <div class="sum-card portfolio-outlook" id="portfolioOutlook">
+        <span class="sum-label" data-i18n="portfolio.outlook.title">当前组合历史年化表现</span>
+        <div class="outlook-metrics">
+          <div class="outlook-metric">
+            <span class="outlook-metric-label" tabindex="0" aria-describedby="outlookExpectedReturnHelp"><span data-i18n="portfolio.outlook.expectedAnnualReturn">估计年化收益率</span><sup class="risk-note-ref"><a href="#outlookMethodNote3" aria-labelledby="riskFootnoteAction outlookNoteNumber3a"><span id="outlookNoteNumber3a">3</span></a></sup></span>
+            <span class="outlook-metric-val" id="outlookExpectedReturn">—</span>
+            <span class="outlook-help-text" id="outlookExpectedReturnHelp" role="tooltip" data-i18n="portfolio.outlook.expectedReturnNote"></span>
+          </div>
+          <div class="outlook-metric">
+            <span class="outlook-metric-label" tabindex="0" aria-describedby="outlookModelVolatilityHelp"><span data-i18n="portfolio.outlook.modelVolatility">年化模型波动率</span><sup class="risk-note-ref"><a href="#outlookMethodNote3" aria-labelledby="riskFootnoteAction outlookNoteNumber3b"><span id="outlookNoteNumber3b">3</span></a></sup></span>
+            <span class="outlook-metric-val" id="outlookModelVolatility">—</span>
+            <span class="outlook-help-text" id="outlookModelVolatilityHelp" role="tooltip" data-i18n="portfolio.outlook.modelVolatilityNote"></span>
+          </div>
+          <div class="outlook-metric">
+            <span class="outlook-metric-label" data-i18n="portfolio.outlook.portfolioCoverage" data-i18n-title="portfolio.outlook.coverageTooltip">组合覆盖率</span>
+            <span class="outlook-metric-val" id="outlookCoverage">—</span>
+          </div>
+        </div>
+        <span class="outlook-note" id="outlookNote" hidden></span>
+      </div>
+      <!-- 当前组合年初至今表现：复用历史表现 Box 的 .portfolio-outlook / .outlook-metrics 结构与样式，
+           不新建卡片体系；由「分析组合」在 /portfolio-value 成功后串行触发 /portfolio-ytd 填充。 -->
+      <div class="sum-card portfolio-outlook portfolio-ytd" id="portfolioYtd">
+        <span class="sum-label" data-i18n="portfolio.ytd.title">当前组合年初至今表现</span>
+        <div class="outlook-metrics">
+          <div class="outlook-metric">
+            <span class="outlook-metric-label"><span data-i18n="portfolio.ytd.return">年初至今收益</span><sup class="risk-note-ref"><a href="#ytdMethodNote1" aria-labelledby="riskFootnoteAction ytdNoteNumber1a"><span id="ytdNoteNumber1a">1</span></a></sup></span>
+            <span class="outlook-metric-val" id="ytdReturn">—</span>
+          </div>
+          <div class="outlook-metric">
+            <span class="outlook-metric-label"><span data-i18n="portfolio.ytd.volatility">年初至今年化波动率</span><sup class="risk-note-ref"><a href="#ytdMethodNote1" aria-labelledby="riskFootnoteAction ytdNoteNumber1b"><span id="ytdNoteNumber1b">1</span></a></sup></span>
+            <span class="outlook-metric-val" id="ytdVolatility">—</span>
+          </div>
+          <div class="outlook-metric">
+            <span class="outlook-metric-label"><span data-i18n="portfolio.ytd.coverage">数据覆盖率</span><sup class="risk-note-ref"><a href="#ytdMethodNote2" aria-labelledby="riskFootnoteAction ytdNoteNumber2a"><span id="ytdNoteNumber2a">2</span></a></sup></span>
+            <span class="outlook-metric-val" id="ytdCoverage">—</span>
+          </div>
+        </div>
+        <span class="outlook-note" id="ytdNote" hidden></span>
+      </div>
+      <div class="sum-card sum-cur">
+        <span class="sum-label" data-i18n="portfolio.summary.displayCurrency">显示货币</span>
+        <select id="displayCurrency" class="disp-cur-select" data-i18n-aria="portfolio.summary.displayCurrencyAria" aria-label="选择显示货币">
+          <option value="HKD">HK$</option>
+          <option value="USD">US$</option>
+          <option value="CNY">CN¥</option>
+        </select>
+      </div>
+    </div>
+    <!-- K1D：组合市值计算状态独立行——置于汇总卡片之后整行展示，绝不作为卡片插入卡片之间。
+         YTD 两条口径说明与组合分析 BOX 共用口径说明（编号 3）沿用风险分析 ol.risk-method-notes
+         编号脚注，与各指标的上标引用一一对应；复用 optimization.frontier.riskBasisNote，不新增 key。 -->
+    <div class="sum-note-row" id="sumNoteRow">
+      <div class="sum-note" id="sumNote" role="status" aria-live="polite"></div>
+      <ol class="risk-method-notes" id="ytdMethodNotes">
+        <li id="ytdMethodNote1" data-i18n="portfolio.ytd.calculationNote">计算说明：年初至今表现按当前持仓股数与复权价格模拟，复权价格已包含分红与拆股调整；多币种持仓按最新可用汇率经美元中枢换算，不计入观察期内的汇率变动。该指标为模拟结果，不代表账户实际收益。</li>
+        <li id="ytdMethodNote2" data-i18n="portfolio.ytd.coverageNote">覆盖率说明：覆盖率表示具备足够有效数据并纳入计算的持仓市值，占组合成功估值总市值的比例。未纳入的持仓不会按零收益处理。</li>
+        <li id="outlookMethodNote3" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12），不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</li>
+      </ol>
+    </div>
+
+
+    <section class="card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.distribution.holdings">按持仓分布</span></h2>
+      </div>
+    <!-- 个股篮子成员（唯一成员编辑区，归 Portfolio Analysis）：位于第一张 Treemap（按持仓分布）卡片内、标题分隔线下方。
+         该名单是组合优化「本次是否使用个股篮子」开关与第一张 Treemap 的共同数据源；
+         Optimisation 内不再存在任何成员编辑入口。 -->
+    <div class="mv-collapse mv-basket-block" id="basketMembersBlock">
+      <button type="button" class="mv-collapse-head mv-title-stack" id="basketMembersToggle"
+              aria-expanded="false" aria-controls="basketMembersContent"
+              onclick="toggleDisclosure('basketMembersToggle','basketMembersContent')">
+        <span class="mv-caret" aria-hidden="true">▶</span>
+        <span class="mv-lock" role="img" aria-label="登录后可展开和编辑" title="登录后可展开和编辑" data-i18n-aria="optimization.access.signInToEdit" data-i18n-title="optimization.access.signInToEdit"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1zm-7-3a2 2 0 0 1 4 0v3h-4V7z"/></svg></span>
+        <span class="mv-collapse-label"><span class="mv-basket-flag" data-i18n="optimization.basket.optional">创建证券篮子</span></span>
+        <span class="mv-collapse-count" id="basketMembersSummary"></span>
+      </button>
+      <div class="mv-collapse-body" id="basketMembersContent" hidden>
+        <div class="mv-basket-zones">
+          <div class="mv-zone" id="mvStandaloneZone">
+            <div class="mv-zone-label" data-i18n="optimization.basket.availableSecurities">可加入篮子的证券</div>
+            <div class="mv-zone-list" id="mvStandaloneList" role="list" aria-label="可加入篮子的证券。点击或拖动以添加证券。" data-i18n-aria="optimization.basket.availableSecuritiesAria"></div>
+          </div>
+          <div class="mv-zone" id="mvBasketZone">
+            <div class="mv-zone-label" data-i18n="optimization.basket.currentMembers">当前篮子成员</div>
+            <div class="mv-zone-list" id="mvBasketList" role="list" aria-label="当前篮子成员。点击或拖动以移除证券。" data-i18n-aria="optimization.basket.currentMembersAria"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+      <div class="tm-wrap" id="tmExposure"></div>
+    </section>
+
+    <section class="card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.distribution.market">按上市市场分布</span></h2>
+      </div>
+      <div class="tm-wrap" id="tmExposure-market"></div>
+    </section>
+
+    <section class="card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.distribution.sector">按行业暴露分布</span></h2>
+      </div>
+      <div class="tm-wrap" id="tmExposure-sector"></div>
+    </section>
+
+    <!-- 组合分析第四张 Treemap：个股敞口（直接持仓 + ETF 前十大穿透，同一证券合并为一个节点；
+         无法穿透的权重汇总为「其他」）。与风险分析 / 组合优化无关，跟随本 Tab 既有刷新链。 -->
+    <section class="card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.distribution.singleStock">个股敞口</span></h2>
+      </div>
+      <div class="tm-wrap" id="tmExposure-single-stock"></div>
+    </section>
+
+    <!-- 登录用户组合总市值曲线（Commit D）：仅登录用户显示，游客不挂载、不请求 /api/nav -->
+    <section class="card" id="navCard" style="display:none">
+      <div class="sec-header">
+        <h2 id="navCardTitle">组合总市值变化（HKD）</h2>
+      </div>
+      <p class="navchart-sub" data-i18n="portfolio.nav.subtitle">按香港时间每日记录；同日多次计算保留最后一次结果。点击折线上的数据点可删除该日记录。</p>
+      <!-- 跨币种折算披露：仅在窗口内确实发生折算（或有点因无汇率被丢弃）时显示，同币种时整块隐藏 -->
+      <p class="navchart-sub nav-fx-note" id="navFxNote" style="display:none"></p>
+      <div class="nav-chart-wrap">
+        <div id="navChart" role="img" aria-label="组合总市值变化（HKD）：暂无记录"></div>
+        <div id="navEmpty" class="nav-empty">完成一次计算后开始记录你的组合总市值（HKD）。</div>
+        <!-- 选中某一天后出现的轻量删除入口；未选中时隐藏，游客永不出现 -->
+        <div id="navDeleteBar" class="nav-delete-bar" style="display:none">
+          <span id="navDeleteTarget" class="nav-delete-target"></span>
+          <button type="button" class="btn-s nav-delete-btn" id="navDeleteBtn" data-i18n="portfolio.nav.deleteThisRecord"
+                  onclick="openNavDeleteConfirm()">删除此记录</button>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /chartArea -->
+  </section><!-- /panel-analysis -->
+
+  <!-- ========== 风险分析（第 3 个并列 Tab） ========== -->
+  <section class="portfolio-tabpanel" id="panel-risk" role="tabpanel" aria-labelledby="tab-risk" hidden>
+  <!-- Card 1/3：风险分析（三张平级 Card 之首，复用参考 Card #chartArea/section[1] 的 .card 视觉） -->
+  <section class="card risk-card">
+    <div class="sec-header">
+      <h2><span data-i18n="portfolio.risk.title">风险分析</span></h2>
+    </div>
+    <p class="risk-box-note" data-i18n="portfolio.risk.intro">本视图展示你持仓的日频风险指标，以及 VIX 的上行冲击特征。它与组合优化复用同一份 10 年历史缓存。指标是基于历史样本的模型估计，不是行情预测或投资建议。</p>
+
+    <div class="risk-toolbar">
+      <button type="button" id="riskAnalysisUpdateBtn" class="risk-update-btn"
+              data-i18n="portfolio.risk.update" data-i18n-aria="portfolio.risk.update">更新风险分析</button>
+      <span class="risk-status" id="riskAnalysisStatus" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- 顶部数据说明：历史窗口 / 缓存月份 / 最低有效观测（不含「当前 / 实时 / 今日 / 最新市场数据」字样） -->
+    <div class="risk-sample-note" id="riskSampleInfo" hidden></div>
+  </section>
+
+    <!-- Card 2/3：VIX 风险环境（上行冲击，非 VaR / 非回撤）。保留 .risk-box 作语义锚点（无独立视觉） -->
+    <section class="card risk-box">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.risk.vix.title">VIX 风险环境</span></h2>
+      </div>
+      <p class="risk-box-note" data-i18n="portfolio.risk.vix.note">VIX 反映市场约 30 天前向波动率的预期。本表聚焦 VIX 历史上行冲击，并非 VaR 或最大回撤。</p>
+      <div class="risk-scroll">
+        <table class="risk-table" id="riskVixTable">
+          <thead>
+            <tr>
+              <th data-i18n="portfolio.risk.assets.colTicker">分析标的</th>
+              <th data-i18n="portfolio.risk.assets.colTypical">典型日涨跌幅</th>
+              <th data-i18n="portfolio.risk.vix.colDailyVol">日波动率</th>
+              <th data-i18n="portfolio.risk.vix.colAnnVol">年化波动率</th>
+              <th data-i18n="portfolio.risk.vix.colUp95">95% 单日上冲分位</th>
+              <th data-i18n="portfolio.risk.vix.colUp99">99% 单日上冲分位</th>
+              <th data-i18n="portfolio.risk.vix.colTop5">最强 5% 上涨日平均涨幅</th>
+              <th data-i18n="portfolio.risk.vix.colTop1">最强 1% 上涨日平均涨幅</th>
+              <th data-i18n="portfolio.risk.vix.col3sigma">3σ 上冲突破</th>
+              <th data-i18n="portfolio.risk.vix.colBest">历史最大单日上涨</th>
+              <th data-i18n="portfolio.risk.vix.colMaxDrawup">最大上冲</th>
+              <th data-i18n="portfolio.risk.vix.colSkew">偏度</th>
+              <th data-i18n="portfolio.risk.vix.colExKurt">超额峰度</th>
+              <th data-i18n="portfolio.risk.vix.colSample">样本</th>
+            </tr>
+          </thead>
+          <tbody id="riskVixBody"></tbody>
+        </table>
+      </div>
+      <p class="risk-empty" id="riskVixEmpty" data-i18n="portfolio.risk.empty" hidden>尚无风险分析结果。点击「更新风险分析」开始。</p>
+    </section>
+
+    <!-- Card 3/3：持仓风险分析（下行侧，含 VaR / CVaR / 回撤）。.risk-box 为 #riskAssetsNote 的 JS 插入锚点 -->
+    <section class="card risk-box">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.risk.assets.title">持仓风险分析</span></h2>
+      </div>
+      <!-- 列说明：typicalHint 只出现一次（本 Box），cvarNote 只在本 Box（均不进 VIX Box） -->
+      <p class="risk-box-note" id="riskTypicalHint" data-i18n="portfolio.risk.assets.typicalHint">每日绝对收益率的中位数。历史上一半交易日的绝对涨跌幅不超过该值；相比标准日波动率，该指标较少受少数极端行情影响。</p>
+      <p class="risk-box-note" id="riskCvarNote" data-i18n="portfolio.risk.assets.cvarNote">CVaR表示历史最差5%或1%概率质量的平均单日损失，尾部边界必要时按比例计入。正值表示损失；负值表示对应历史尾部分位仍为正收益。</p>
+      <div class="risk-scroll">
+        <table class="risk-table" id="riskAssetsTable">
+          <thead>
+            <tr>
+              <th data-i18n="portfolio.risk.assets.colTicker">分析标的</th>
+              <th><span data-i18n="portfolio.risk.assets.colAnnTotalReturn">年化总回报</span><sup class="risk-note-ref"><a href="#riskMethodNote4" aria-labelledby="riskFootnoteAction riskNoteNumber4"><span id="riskNoteNumber4">4</span></a></sup></th>
+              <th><span data-i18n="portfolio.risk.assets.colSharpeRatio">夏普比率</span><sup class="risk-note-ref"><a href="#riskMethodNote3" aria-labelledby="riskFootnoteAction riskNoteNumber3"><span id="riskNoteNumber3">3</span></a></sup></th>
+              <th data-i18n="portfolio.risk.assets.colTypical">典型日涨跌幅</th>
+              <th data-i18n="portfolio.risk.assets.colDailyVol">历史日波动率</th>
+              <th><span data-i18n="portfolio.risk.assets.colAnnVol">历史年化波动率</span><sup class="risk-note-ref"><a href="#riskMethodNote1" aria-labelledby="riskFootnoteAction riskNoteNumber1a"><span id="riskNoteNumber1a">1</span></a></sup></th>
+              <th data-i18n="portfolio.risk.assets.colDailyDownside">日下行波动率</th>
+              <th><span data-i18n="portfolio.risk.assets.colAnnDownside">历史年化下行波动率</span><sup class="risk-note-ref"><a href="#riskMethodNote1" aria-labelledby="riskFootnoteAction riskNoteNumber1b"><span id="riskNoteNumber1b">1</span></a></sup></th>
+              <th><span data-i18n="portfolio.risk.assets.colVar95">1 日 95% 历史 VaR</span><sup class="risk-note-ref"><a href="#riskMethodNote2" aria-labelledby="riskFootnoteAction riskNoteNumber2a"><span id="riskNoteNumber2a">2</span></a></sup></th>
+              <th><span data-i18n="portfolio.risk.assets.colVar99">1 日 99% 历史 VaR</span><sup class="risk-note-ref"><a href="#riskMethodNote2" aria-labelledby="riskFootnoteAction riskNoteNumber2b"><span id="riskNoteNumber2b">2</span></a></sup></th>
+              <th><span data-i18n="portfolio.risk.assets.colEs95">1日95% CVaR</span><sup class="risk-note-ref"><a href="#riskMethodNote2" aria-labelledby="riskFootnoteAction riskNoteNumber2c"><span id="riskNoteNumber2c">2</span></a></sup></th>
+              <th data-i18n="portfolio.risk.assets.colEs99">1日99% CVaR</th>
+              <th data-i18n="portfolio.risk.assets.col3sigma">3σ 跌幅突破</th>
+              <th data-i18n="portfolio.risk.assets.colWorst">历史最差单日</th>
+              <th data-i18n="portfolio.risk.assets.colMaxDD">最大回撤</th>
+              <th data-i18n="portfolio.risk.assets.colMaxDDPeriod">最大回撤区间</th>
+              <th data-i18n="portfolio.risk.assets.colSkew">偏度</th>
+              <th data-i18n="portfolio.risk.assets.colExKurt">超额峰度</th>
+              <th data-i18n="portfolio.risk.assets.colMembers">实际持仓</th>
+              <th data-i18n="portfolio.risk.assets.colSample">样本</th>
+            </tr>
+          </thead>
+          <tbody id="riskAssetsBody"></tbody>
+        </table>
+      </div>
+      <p class="risk-empty" id="riskAssetsEmpty" data-i18n="portfolio.risk.empty" hidden>尚无风险分析结果。点击「更新风险分析」开始。</p>
+      <ol class="risk-method-notes">
+        <li id="riskMethodNote1" data-i18n="portfolio.risk.volatilityMethodNote">年化波动率基于历史日收益计算，并按 252 个交易日采用平方根规则换算（×√252）。年化下行波动率衡量日收益低于零目标时的偏离。以上指标属于历史统计，不代表未来波动率。</li>
+        <li id="riskMethodNote2" data-i18n="portfolio.risk.tailRiskMethodNote">VaR 与 CVaR 基于历史日收益的经验损失分布计算。VaR 取左尾序统计量：95% 对应约 5% 的观测损失更大，99% 对应约 1%。CVaR（预期尾部损失）按尾部概率质量计算，边界观测按比例计入。数值保留原始正负号：正数表示损失，负数表示该历史尾部仍为净收益。VaR 不是最大可能损失，以上指标也不代表未来损失。</li>
+        <li id="riskMethodNote3" data-i18n="portfolio.risk.sharpeMethodNote">夏普比率采用 3% 年化无风险利率。</li>
+        <li id="riskMethodNote4" data-i18n="portfolio.risk.totalReturnMethodNote">历史年化总回报按历史价格路径的复利几何年化计算。它与优化中使用的算术年化预期收益口径不同；两者用途不同，均可成立，数值不必相等。</li>
+      </ol>
+      <!-- 脚注链接可访问名称的共享本地化短语：aria-labelledby 引用本节点 + 各链接自身的可见编号节点，
+           使辅助技术得到「查看脚注 1 / View footnote 2」；复用 app.css .sr-only（视觉隐藏但保留可访问树）。 -->
+      <span id="riskFootnoteAction" class="sr-only" data-i18n="portfolio.risk.noteRefAria">查看脚注</span>
+    </section>
+  </section><!-- /panel-risk -->
+
+  <!-- ========== 组合优化（Tab 4） ========== -->
+  <section class="portfolio-tabpanel" id="panel-optimization" role="tabpanel" aria-labelledby="tab-optimization" hidden>
+    <section class="card" id="optimizationSection">
+      <div class="sec-header">
+        <h2><span data-i18n="optimization.sectionTitle">组合优化</span></h2>
+        <span class="sec-hint" data-i18n="optimization.methodsHint">5 类优化方法</span>
+      </div>
+
+      <!-- 顶部公共区：概览（位于全局参数之前；正文内容/顺序/段距不变，仅标题统一为一级章节标题样式，与参数与设置 / 结果与分析同级） -->
+      <div class="methodology optimization-overview">
+        <h3 class="optimization-section-heading" data-i18n="optimization.overview.title">概览</h3>
+        <p class="opt-method-para"><span data-i18n="optimization.overview.historyPriceIntro">本次分析使用可获得的历史价格数据，并转换为</span><b data-i18n="optimization.overview.monthlyReturn">月收益率</b><span data-i18n="optimization.overview.historyPriceSuffix">。五种优化方法采用不同的收益、风险或聚类假设，具体原理和参数见下方对应分区。</span> <span data-i18n="optimization.overview.proxyIntro">用户设置的</span><b data-i18n="optimization.overview.proxyRelationship">代理关系</b><span data-i18n="optimization.overview.proxyBody">用于构造有效 Optimization 标的范围：被代理证券不作为独立 Optimization 资产，但真实持仓、股数、组合市值和持仓明细仍然保留。系统不执行自动相关性归并；</span><b data-i18n="optimization.overview.cryptoExclusion">加密资产不纳入 Optimization 标的范围</b><span data-i18n="optimization.overview.sentenceEnd">。</span></p>
+        <p class="opt-method-para"><b data-i18n="optimization.overview.riskContribution">风险贡献</b><span data-i18n="optimization.overview.riskContributionPrefix">：权重表中的“风险贡献”表示各证券对投资组合</span><b data-i18n="optimization.overview.portfolioVolatility">波动率</b><span data-i18n="optimization.overview.riskContributionSuffix">的贡献比例，基于 Euler 风险分解，组合内贡献合计约为 100%。</span></p>
+      </div>
+
+      <!-- 全局参数：两个同级参数项（参与优化标的 / 单一证券最大权重）。
+           本阶段只做分组与顺序，参数项常驻展开，不引入 details / 折叠状态机。 -->
+      <h4 class="opt-settings-title optimization-section-heading global-params-title" data-i18n="optimization.constraint.title">全局参数</h4>
+      <div class="global-params">
+
+      <!-- 阶段 I：本次优化标的 Tag 编辑器 + 个股篮子（可选）。
+           本次优化标的 = 本次明确参与优化的完整权威池：来自「组合信息」的持仓，
+           新增证券唯一入口是「组合信息」（含虚拟持仓）；标的旁的叉可移除不参与本次优化的证券；
+           「同步最新持仓」按最新持仓覆盖式同步（不自动运行优化）。
+           仅当前页面会话；不持久化、不进入真实持仓/市值/NAV/Treemap/详细持仓。
+           阶段 J1：由第一部分移入第三部分，位于优化器选择之前；容器与 ID 原样保留，业务状态不随之重置。
+           L2：本次优化标的默认折叠（纯页面会话 UI；不持久化、不写 localStorage、不触发请求）。 -->
+      <div class="mv-collapse opt-pool-block opt-param-item" id="optPoolBlock">
+        <button type="button" class="mv-collapse-head mv-title-stack" id="optPoolToggle"
+                aria-expanded="false" aria-controls="optPoolContent"
+                onclick="toggleDisclosure('optPoolToggle','optPoolContent')">
+          <span class="mv-caret" aria-hidden="true">▶</span>
+          <span class="mv-lock" role="img" aria-label="登录后可展开和编辑" title="登录后可展开和编辑" data-i18n-aria="optimization.access.signInToEdit" data-i18n-title="optimization.access.signInToEdit"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1zm-7-3a2 2 0 0 1 4 0v3h-4V7z"/></svg></span>
+          <span class="mv-collapse-label"><span data-i18n="optimization.pool.title">本次优化标的</span></span>
+        </button>
+        <div class="mv-collapse-body opt-pool-content" id="optPoolContent" hidden>
+          <span class="opt-pool-sub" data-i18n="optimization.pool.description">默认包含当前投资组合持仓。你可以移除不参与本次优化的证券，最多支持 50 个优化标的。</span>
+          <span class="mv-collapse-count" id="optPoolSummary">（0 个优化标的）</span>
+          <!-- K4B：仅在存在有效 Proxy 折叠时显示（渲染时由 renderOptimizationTags 切换 hidden） -->
+          <span class="opt-pool-hint opt-proxy-merge-note" id="optProxyMergeNote" role="status" aria-live="polite" hidden data-i18n="optimization.pool.proxyMergeNote">已通过代理关系合并重复的优化标的。</span>
+          <span class="mv-collapse-sub" id="optPoolProxySummary" hidden>已按代理关系合并 0 项</span>
+          <div class="opt-tag-list" id="optTagList" role="list" aria-live="polite"></div>
+          <!-- 自由添加 ticker 入口已退休：新增证券唯一入口是「组合信息」。
+               原位置改为一次性来源说明 + 「同步最新持仓」覆盖式同步（不自动运行优化）。 -->
+          <p class="opt-pool-sub opt-pool-source-note" data-i18n="optimization.pool.sourceNote">优化标的来自组合信息：标的旁的叉可直接移除（只影响本次优化）；想增加标的请到“组合信息”添加（含虚拟持仓）；点击“同步最新持仓”可恢复并纳入最新证券。</p>
+          <div class="opt-pool-input-row">
+            <button type="button" class="btn-ghost btn-sm" id="optSyncHoldingsBtn" data-i18n="optimization.pool.syncLatest" onclick="syncOptimizationPoolWithHoldings()">同步最新持仓</button>
+            <span class="opt-pool-hint" id="optPoolHint" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="opt-settings accent-left-gold" id="globalConstraint">
+        <button type="button" class="mv-collapse-head mv-title-stack" id="mvMaxWeightToggle"
+                aria-expanded="false" aria-controls="mvMaxWeightBody"
+                onclick="toggleDisclosure('mvMaxWeightToggle','mvMaxWeightBody')">
+          <span class="mv-caret" aria-hidden="true">▶</span>
+          <span class="mv-lock" role="img" aria-label="登录后可调整" title="登录后可调整" data-i18n-aria="optimization.constraint.signInToAdjust" data-i18n-title="optimization.constraint.signInToAdjust"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1zm-7-3a2 2 0 0 1 4 0v3h-4V7z"/></svg></span>
+          <span class="mv-collapse-label"><span data-i18n="optimization.constraint.maxWeightLabel">单一证券最大权重（%）</span></span>
+        </button>
+        <div class="mv-collapse-body" id="mvMaxWeightBody" hidden>
+          <div class="mv-settings-body">
+            <div class="mv-row">
+              <div class="mv-row-main">
+                <span class="mv-row-label"><span data-i18n="optimization.constraint.maxWeightLabel">单一证券最大权重（%）</span></span>
+                <span class="mv-scope" data-i18n="optimization.constraint.scope">适用于 ① 经典均值-方差优化、② 因子均值-方差优化、④ 风险预算和 ⑤ HRP；③ NCO 不受该最大权重约束。</span>
+                <span class="opt-settings-guest" data-i18n="optimization.constraint.guestNote">登录后可调整，游客使用系统默认参数计算。</span>
+              </div>
+              <input type="number" id="mvMaxWeight" class="mv-num" min="1" max="100" step="1" value="80">
+            </div>
+            <div class="mv-save-status-row">
+              <span id="mvProxySaveStatus" class="mv-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div><!-- /.global-params -->
+
+      <!-- 阶段 J4A：开始优化位于全局参数之后、五类优化器之前；唯一入口，继续调用 calculatePortfolio()；
+           保留运行中禁用与文案恢复、额度逻辑与请求体不变。 -->
+      <div class="optimize-entry-row">
+        <button class="btn-calc btn-calc-optimize" onclick="calculatePortfolio()" data-i18n="optimization.start">开始优化</button>
+        <span class="optimize-entry-hint" data-i18n="optimization.draft.entryHint">运行五类优化方法、生成有效前沿和计算底稿</span>
+      </div>
+    </section><!-- /#optimizationSection -->
+
+    <!-- 卡 2/8：经典均值-方差优化（①）。外层 .card 只提供平级卡片视觉；
+         #mvOptSec 及其内部全部 ID、结构、事件与渲染逻辑保持不变。 -->
+    <section class="card" id="mvOptCard">
+    <!-- ① 经典均值-方差（MV）：三大块结构（Overview / 参数与设置 / 结果与分析）。
+         标题/原理(Overview)由 JS 注入 #mvOptBrief；动态设置(按标的调整/经典均值-方差模型设置)由 JS 注入 #mvDynamicSettings；
+         结果卡由 JS 注入 #mvOptCards。结果与分析内含：有效前沿 / 优化组合 / 模型诊断(诊断盒由 JS 渲染 #mvDiagnostics)。 -->
+      <div class="opt-sec" id="mvOptSec">
+        <div id="mvOptBrief"></div>
+
+        <!-- ① 参数与设置区：本次是否使用个股篮子（只有开关，无成员编辑区）+ 动态设置（按标的调整 /
+             经典 MV 设置与诊断，JS 注入 #mvDynamicSettings）。成员名单由 Portfolio Analysis（第一张 Treemap 上方）维护，
+             此处只读取同一份名单，不保存第二份、不做双向同步。
+             重绘只更新 #mvDynamicSettings，绝不重建/清空开关节点。 -->
+        <h4 class="opt-params-head optimization-section-heading"><span data-i18n="optimization.params.title">参数与设置</span><span class="mv-collapse-count" id="mvParamsSummary">—</span></h4>
+        <div id="mvOptSettings">
+
+          <!-- 证券篮子参数行：与「按标的调整 / 设置与诊断」同构的折叠参数行。
+               折叠头只显示三角与标题；启用开关、成员数量、说明与状态均移入展开 body（默认收起时全部不可见）。
+               开关仍为独立控件（不嵌在折叠按钮内），展开后键盘 Tab 可到达。 -->
+          <div class="mv-collapse" id="mvBasketFold">
+            <div class="mv-basket-head">
+            <button type="button" class="mv-collapse-head mv-title-stack" id="mvBasketFoldToggle" aria-expanded="false" aria-controls="mvBasketFoldPanel"
+                    onclick="toggleDisclosure('mvBasketFoldToggle','mvBasketFoldPanel')">
+              <span class="mv-caret" aria-hidden="true">▶</span>
+              <span class="mv-lock" role="img" aria-label="登录后可展开和编辑" title="登录后可展开和编辑" data-i18n-aria="optimization.access.signInToEdit" data-i18n-title="optimization.access.signInToEdit"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1zm-7-3a2 2 0 0 1 4 0v3h-4V7z"/></svg></span>
+              <span class="mv-collapse-label" data-i18n="optimization.basket.title">证券篮子</span>
+            </button>
+            </div>
+            <div class="mv-collapse-body" id="mvBasketFoldPanel" hidden>
+              <label class="mv-basket-toggle" title="启用后可将独立资产纳入一个证券篮子" data-i18n-title="portfolio.basket.enableTitle">
+                <input type="checkbox" id="mvBasketEnabled" onchange="setMvBasketEnabled(this.checked)">
+                <span class="mv-basket-toggle-label" data-i18n="optimization.basket.enable">本次优化将证券篮子作为整体</span>
+              </label>
+              <span class="mv-collapse-count" id="mvBasketSummary">（0 项 · 仅影响经典 MV）</span>
+              <span class="mv-basket-sub" data-i18n="optimization.basket.scopeDescription">个股的预期收益率通常比基金更不稳定。该设置仅影响经典均值-方差优化，不影响因子均值-方差优化、NCO、风险预算和 HRP。证券篮子成员请在组合分析的第一张 Treemap 上方设置。</span>
+              <div class="mv-basket-msg" id="mvBasketMsg" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div id="mvDynamicSettings"></div>
+        </div>
+
+        <h4 class="optimization-section-heading" data-i18n="optimization.analysis.title">结果与分析</h4>
+
+        <h4 class="frontier-viewbar-title optimization-subsection-heading" data-i18n="optimization.frontier.title">有效前沿</h4>
+        <div class="frontier-viewbar" role="group" aria-label="有效前沿视图" data-i18n-aria="optimization.frontier.viewbarAria">
+          <div class="frontier-view-head">
+            <div class="frontier-view-toggle">
+              <button type="button" id="viewAllAssetsBtn" class="fv-btn fv-btn-active" aria-pressed="true" onclick="setFrontierView('all')" data-i18n="optimization.frontier.viewAll">全景</button>
+              <button type="button" id="viewFocusBtn" class="fv-btn" aria-pressed="false" onclick="setFrontierView('focus')" data-i18n="optimization.frontier.viewFocus">有效前沿</button>
+            </div>
+          </div>
+        </div>
+        <div id="frontierChart" class="frontier-box" aria-describedby="frontierSemanticsNote"></div>
+        <div class="frontier-legend" id="frontierLegend"></div>
+        <div class="frontier-semantics-note" id="frontierSemanticsNote" role="note">
+          <p class="frontier-view-hint sr-only" id="frontierViewHint" aria-live="polite" data-i18n="optimization.frontier.hintAll">视图：全景 · 显示个别证券与优化组合。</p>
+          <p class="fs-scope"><span class="fs-info" aria-hidden="true">ⓘ</span><span class="fs-scope-text" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12），不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</span></p>
+          <p class="fs-scope"><span class="fs-info" aria-hidden="true">ⓘ</span><span class="fs-scope-text"><span data-i18n="optimization.frontier.semanticsFull">有效前沿使用当前经典均值-方差优化的证券范围和设置；个别证券与优化组合用于比较。单一证券最大权重为当前全局设置值（</span><span id="frontierMaxWeightValue">80%</span><span data-i18n="optimization.frontier.semanticsTail">），NCO除外。求解器：skfolio。</span></span></p>
+        </div>
+
+        <h4 class="optimization-subsection-heading" data-i18n="optimization.portfolios.title">优化组合</h4>
+        <div id="mvOptCards"></div>
+        <div class="opt-table-wrap" id="optTableWrap"></div>
+
+      </div>
+    </section><!-- /#mvOptCard -->
+
+    <!-- 卡 3-6/8：② 因子模型均值-方差 / ③ NCO / ④ 风险预算 / ⑤ HRP —— 由 charts-frontier.js
+         各注入一张平级 section.card。本容器不是 Card，只承接 innerHTML，不产生视觉盒。 -->
+    <div id="optGridCompare"></div>
+
+      <!-- ========== 卡 7/8：计算底稿（卡 8/8：AI 提问紧随其后）==========
+           两张平级 Card，各含一个 .analysis-block；计算底稿在上、AI 提问在下。
+           #analysisCard 仍是计算底稿区域的容器（ARIA 区域名不变），内部结构、ID、
+           显隐与请求逻辑零变化。 -->
+      <section class="card" id="analysisDraftCard">
+      <section class="opt-sec" id="analysisCard" aria-label="优化结果分析" data-i18n-aria="optimization.draft.analysisAria">
+        <!-- 计算底稿区域（上）：标题复用优化器分区标题 .opt-sec-title（18/700 serif + hairline，不加序号）。
+             #analysisDraftTitle 常驻可见（本卡固定标题，不再随入口显隐而消失——8 张平级 Card
+             各有一行可见标题，空态不留无标题空框）；只有 #draftViewBtnTop / #resultToolbar
+             与 #draftViewPanel 随 Draft 可用性显隐。
+             #draftViewBtnTop —— 「查看计算底稿」（JSON），仅登录且结果已持久化时显示；
+             它是 #draftViewPanel 的 disclosure 触发器（展开↔收起）。#resultToolbar 只在入口可见时显示。 -->
+        <h3 class="opt-sec-title" id="analysisDraftTitle" data-i18n="optimization.draft.title">计算底稿</h3>
+        <div class="analysis-block" id="analysisDraftBlock">
+          <div class="result-toolbar" id="resultToolbar" style="display:none">
+            <button class="btn-ghost" id="draftViewBtnTop" type="button" style="display:none"
+                    aria-expanded="false" aria-controls="draftViewPanel" data-i18n="optimization.draft.view">查看计算底稿</button>
+          </div>
+
+          <!-- 优化计算底稿（JSON）内嵌只读预览：文档流内展开，展开时向下推开 AI 提问，收起后不留占位。
+               内容容器独立（不复用其它容器）。 -->
+          <div class="report-bar" id="draftViewPanel" role="region" aria-labelledby="draftViewTitle"
+               style="display:none">
+            <div class="report-bar-head">
+              <h4 id="draftViewTitle" class="draft-panel-title" data-i18n="optimization.draft.panelTitle">优化计算底稿</h4>
+              <button type="button" class="btn-ghost" id="draftViewCollapseBtn" onclick="closeDraftView()" data-i18n="optimization.draft.collapseShort">收起</button>
+            </div>
+            <p class="report-hint" data-i18n="optimization.draft.readonlyHint">只读预览。该 JSON 包含本次优化使用的输入、设置、中间数据和结果。</p>
+            <p class="login-hint-text" id="draftViewPrivacy" data-i18n="optimization.draft.privacy">仅供本人查看。计算底稿可能包含投资组合及账户相关信息，对外分享前请确认数据保留和隐私政策。</p>
+            <textarea id="draftViewText" readonly spellcheck="false"
+                      style="width:100%;height:52vh;box-sizing:border-box;margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;padding:14px;border:1px solid var(--hairline-strong);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical;white-space:pre;overflow:auto"></textarea>
+            <p class="login-msg error" id="draftViewError" style="display:none"></p>
+            <div class="btn-row" style="flex-wrap:wrap">
+              <button type="button" class="btn-p draft-copy-btn" id="draftViewCopyBtn" onclick="copyDraftToAi()" data-i18n="optimization.draft.copy">复制</button>
+              <button type="button" class="btn-s" id="draftViewDownloadBtn" onclick="downloadDraftJson()" data-i18n="optimization.draft.download">下载 JSON</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      </section><!-- /#analysisDraftCard -->
+
+      <!-- 卡 8/8：AI 提问。与计算底稿 Card 平级；#aiExplainCard 的显隐仍由 ai-explain-ui.js
+           独立控制（showAiExplainPrompt / clearAiExplanation），绝不随 Draft 入口显隐被代管。 -->
+      <section class="card" id="analysisAiCard" aria-labelledby="analysisAiTitle">
+        <div class="opt-sec">
+          <h3 class="opt-sec-title analysis-ai-title" id="analysisAiTitle" data-i18n="optimization.aiQuestionTitle">AI 提问</h3>
+          <div class="analysis-block" id="analysisAiBlock">
+            <div class="ai-explain" id="aiExplainCard" style="display:none">
+              <h4 data-i18n="optimization.aiExplain.cardTitle">就本次结果提问</h4>
+              <div class="ai-explain-body" id="aiExplainBody"></div>
+            </div>
+          </div>
+        </div>
+      </section><!-- /#analysisAiCard -->
+  </section><!-- /panel-optimization -->
+
+  <!-- ========== 详细持仓（Tab 4） ========== -->
+  <section class="portfolio-tabpanel" id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>
+    <section class="card">
+      <div class="sec-header">
+        <h2><span data-i18n="portfolio.details.title">详细持仓</span></h2>
+      </div>
+      <div class="detail-table-wrap">
+        <table class="detail-table" id="detailTable">
+          <thead>
+            <tr>
+              <th data-i18n="portfolio.details.ticker">代码</th>
+              <th style="text-align:right" data-i18n="portfolio.details.shares">股数</th>
+              <th style="text-align:right" data-i18n="portfolio.details.price">现价</th>
+              <th style="text-align:right" data-i18n="portfolio.details.currencyFx">币种·FX</th>
+              <th style="text-align:right" data-i18n="portfolio.details.marketValue">市值</th>
+              <th style="text-align:right" data-i18n="portfolio.details.weight">权重</th>
+              <th data-i18n="portfolio.details.cumulative">累计占比</th>
+            </tr>
+          </thead>
+          <tbody id="detailTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </section><!-- /panel-details -->
+
+  <!-- 五个 tab/panel 已全部解析，且早于下方 CDN 阻塞脚本：首帧同步恢复刷新前的 Tab，消除默认态闪烁 -->
+  <script src="js/portfolio-tabs.js"></script>
+
+  <p class="footer">RISK ZOO · PORTFOLIO LAB &nbsp;—&nbsp; <span data-i18n="landing.footer.note">仅供参考</span></p>
+</main>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<!-- Firebase compat SDK 本地化（10.12.2）：境内无法访问 www.gstatic.com，改由同源托管。
+     版本与 SHA-256 登记于 config/firebase-sdk-manifest.json； emulator 端点在 config.js 启用。 -->
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="config.js"></script>
+<script src="js/ui-format.js"></script>
+<script src="js/ui-messages.js"></script>
+<script src="js/frontier-settings-html.js"></script>
+<script src="js/portfolio-nav.js"></script>
+<script src="js/portfolio-save-coordinator.js"></script>
+<script src="js/return-override-ui.js"></script>
+<!-- F4：Guest 控件只读门禁自 portfolio.js 迁出（与 return-override-ui 同批职责抽取；
+     供 portfolio.js 顶层 initMvSettings、mv-basket-ui / optimization-pool-input-ui 与主内联调用） -->
+<script src="js/guest-control-lock.js"></script>
+<!-- F4：已存 preferences 的规范化与恢复应用自 portfolio.js 迁出（同样是无加载期副作用的职责抽取；
+     供 portfolio.js 的 loadUserPortfolio / initMvSettingsBlock 与 save-coordinator 运行时调用） -->
+<script src="js/preferences-apply.js"></script>
+<!-- F4：因子预期收益诊断的状态、陈旧判定与渲染自 portfolio.js 整体迁出（专用状态与专用常量随迁，
+     无加载期副作用；供 portfolio.js 的 initMvSettings / loadUserPortfolio / 登出复位与
+     return-override-ui、optimization-results-ui 运行期调用） -->
+<script src="js/factor-diagnostics-ui.js"></script>
+<script src="js/treemap-state.js"></script>
+<script src="js/treemap-classification.js"></script>
+<script src="js/treemap-classification-groups.js"></script>
+<script src="js/treemap-sector-exposure.js"></script>
+<!-- L2.15：有效前沿图例与统一 Note 的展示层（须先于 charts-frontier.js：前者提供
+     FRONTIER_SERIES_STYLE 与图例/Note 渲染函数，后者只消费） -->
+<script src="js/frontier-legend.js"></script>
+<!-- HRP 真实层级树（原生 SVG、零新依赖）：须先于 charts-frontier.js 加载，
+     后者只在 HRP 结果与分析中裸引用 hrpHierarchyHtml -->
+<script src="js/hrp-dendrogram.js"></script>
+<!-- 风险贡献连续色谱（Optimization 结果 Bar 的唯一配色源；纯函数、无状态，须先于
+     charts-frontier.js 加载：后者渲染结果卡时直接裸引用 riskContributionColor） -->
+<script src="js/risk-spectrum.js"></script>
+<script src="js/charts-frontier.js"></script>
+<script src="js/asset-validation-authoritative-adapter.js"></script>
+<script src="js/asset-validation-ui.js"></script>
+<script src="js/optimize-api-ui.js"></script>
+<script src="js/optimization-results-ui.js"></script>
+<!-- C6A：/portfolio-value 当前估值结果应用（中立职责，applyValuationResult 自 optimization-results-ui.js 原样迁出） -->
+<script src="js/current-valuation-apply.js"></script>
+<!-- Treemap 的 Current Valuation 数据适配层（纯转换职责，自 treemap-ui.js 迁出；
+     供 current-valuation-apply.js 运行期 adaptPortfolioValueResponseToCurrentValuation、
+     portfolio.js 运行期 adaptCurrentValuationPublication 调用；须在 treemap-ui.js 之前加载） -->
+<script src="js/treemap-cv-adapt.js"></script>
+<!-- Treemap 提示与降级显示层（纯展示职责，自 treemap-ui.js 迁出；空态/不可绘制/stale/
+     FX 提示的显示、清除、三容器广播与 undrawableTreemapNoteKey 判定。运行期由
+     renderTreemapFromState（treemap-ui.js）与 portfolio.js client-dirty 路径调用；
+     须在 treemap-ui.js 与 portfolio.js 之前加载） -->
+<script src="js/treemap-notice-ui.js"></script>
+<script src="js/treemap-ui.js"></script>
+<!-- 组合分析第四张 Treemap「个股敞口」：只读 currentTreemapState（treemapRows + fundTopHoldings），
+     复用 treemap-ui.js 的 renderTreemap / 色板 / Tooltip；运行期由 renderTreemapFromState 调用，
+     故须在 treemap-ui.js 之后、portfolio.js 之前加载（无加载期执行、无网络、无自有状态）。 -->
+<script src="js/treemap-single-stock.js"></script>
+<script src="js/draft-view-ui.js"></script>
+<script src="js/mv-diagnosis-ui.js"></script>
+<script src="js/portfolio-info-ui.js"></script>
+<script src="js/actor-policy.js"></script>
+<script src="js/ai-explain-ui.js"></script>
+<script src="js/representative-links-ui.js"></script>
+<script src="js/mv-basket-ui.js"></script>
+<script src="js/optimization-pool-input-ui.js"></script>
+<script src="js/input-table-ui.js"></script>
+<script src="js/portfolio-value-ui.js"></script>
+<script src="js/holdings-detail-ui.js"></script>
+<script src="js/quota-ui.js"></script>
+<!-- 风险分析 Tab（第 3 个并列 Tab）：依赖 input-table-ui / optimize-api-ui / quota-ui，置于其后加载 -->
+<!-- 渲染层先于控制器：risk-analysis-ui.js 装配时读取 RZRiskRenderers.createRiskRenderers -->
+<script src="js/risk-analysis-render.js"></script>
+<script src="js/risk-analysis-ui.js"></script>
+<script src="js/calculation-controller.js"></script>
+<script src="js/auth-ui.js"></script>
+<script src="js/email-auth-ui.js"></script>
+<script src="js/modal-ui.js"></script>
+<!-- 落地页静态示例数据（同步经典脚本，无 fetch）：必须在 app-bootstrap.js 之前定义顶层 const -->
+<script src="js/example-valuation-holdings.js"></script>
+<script src="js/example-valuation-projection.js"></script>
+<script src="js/example-risk-data.js"></script>
+<script src="js/app-bootstrap.js"></script>
+<script>
+// ═════════════════════════════════════
+// 页面 Bootstrap 初始化协调已迁移至 public/js/app-bootstrap.js（B11-2B）；
+// Auth 会话 / L5 邮箱 / Modal 基础设施已迁移至 auth-ui.js / email-auth-ui.js / modal-ui.js（B11-2A）。
+// 本内联块仅保留通用页面交互 helper：toggleDisclosure（本次优化标的 / 个股篮子成员折叠）。
+// ═════════════════════════════════════
+
+// 通用 disclosure 折叠切换（本次优化标的 / 个股篮子成员）：默认折叠、不持久化、不触发请求
+function toggleDisclosure(headId, bodyId) {
+  // 游客折叠门禁：登录后可配置的折叠区域（本次优化标的 / 个股篮子成员 / 经典 MV 设置与诊断）禁止展开。
+  // 不改变 aria-expanded / caret / panel，弹出统一登录提示（含既有登录入口），绝不静默。
+  if (typeof isGuestSettings === 'function' && isGuestSettings()) {
+    const head = document.getElementById(headId);
+    if (head) head.title = RZLang.t('optimization.access.signInToEdit');
+    if (typeof promptLoginForSettings === 'function') promptLoginForSettings(RZLang.t('optimization.access.signInToEdit'));
+    return;
+  }
+  const head = document.getElementById(headId);
+  const body = document.getElementById(bodyId);
+  if (!head || !body) return;
+  const open = body.hasAttribute('hidden');
+  if (open) body.removeAttribute('hidden'); else body.setAttribute('hidden', '');
+  head.setAttribute('aria-expanded', String(open));
+}
+</script>
+<!-- 证券代理关系一次性确认弹窗（阶段 2；仅前端，不新增 DB 字段）。
+     body 直接子元素，与 guestQuotaModal 同层，置于其后由 guest-quota-modal 测试保证「guestQuotaModal 在 body 末尾」。 -->
+<div id="repConfirmModal" class="rep-confirm-modal" role="dialog" aria-modal="true"
+     aria-labelledby="repConfirmTitle" hidden>
+  <div class="rep-confirm-box">
+    <h3 id="repConfirmTitle" class="rep-confirm-title" data-i18n="portfolio.representative.confirmTitle">确认代理设置</h3>
+    <pre id="repConfirmBody" class="rep-confirm-body"></pre>
+    <div class="rep-confirm-actions">
+      <button type="button" class="btn-s" id="repConfirmCancel" data-i18n="auth.hint.cancel">取消</button>
+      <button type="button" class="btn-primary" id="repConfirmOk" data-i18n="portfolio.representative.confirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 游客额度提示（页面级 modal，body 直接子元素，不依附登录按钮 / 页头 / 任何定位上下文）。
+     纯提示：不含任何认证逻辑，不改动额度、倒计时与 429 处理，也不新建第二套登录流程。 -->
+<div id="guestQuotaModal" class="modal-overlay" role="dialog" aria-modal="true"
+     aria-labelledby="guestQuotaTitle" aria-describedby="guestQuotaText">
+  <div class="modal-box modal-box-sm" id="guestQuotaBox" tabindex="-1">
+    <h2 id="guestQuotaTitle" data-i18n="portfolio.guestQuota.title">游客计算额度</h2>
+    <p class="login-hint-text" id="guestQuotaText"></p>
+    <div class="btn-row">
+      <button class="btn-p" type="button" id="guestQuotaOkBtn" data-i18n="portfolio.guestQuota.ok" onclick="closeGuestQuotaModal()">知道了</button>
+      <button class="btn-s" type="button" id="guestQuotaCancelBtn" data-i18n="auth.hint.cancel" onclick="closeGuestQuotaModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV 记录删除二次确认：页面级居中弹窗，与额度提示共用 .modal-overlay 居中规则 -->
+<div id="navDeleteModal" class="modal-overlay" role="dialog" aria-modal="true"
+     aria-labelledby="navDeleteTitle" aria-describedby="navDeleteText">
+  <div class="modal-box modal-box-sm" id="navDeleteBox" tabindex="-1">
+    <h2 id="navDeleteTitle" data-i18n="portfolio.nav.deleteTitle">删除组合总市值记录</h2>
+    <p class="login-hint-text" id="navDeleteText"></p>
+    <p class="modal-note" data-i18n="portfolio.nav.deleteNote">删除后无法在页面中撤销。下次成功计算会按香港时间重新记录当天数值。</p>
+    <p class="login-msg error" id="navDeleteError" style="display:none"></p>
+    <div class="btn-row">
+      <button class="btn-p" type="button" id="navDeleteConfirmBtn" data-i18n="portfolio.nav.deleteConfirm"
+              onclick="confirmNavDelete()">删除记录</button>
+      <button class="btn-s" type="button" id="navDeleteCancelBtn" data-i18n="auth.hint.cancel"
+              onclick="closeNavDeleteConfirm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 虚拟持仓首次勾选确认：复用既有 modal-overlay / modal-box 机制（遮罩点击 + Escape 由
+     initModalDismiss 统一绑定），不新增 modal 框架、不持久化「已确认」状态。 -->
+<div id="virtualHoldingModal" class="modal-overlay" role="dialog" aria-modal="true"
+     aria-labelledby="virtualHoldingTitle" aria-describedby="virtualHoldingText">
+  <div class="modal-box modal-box-sm" id="virtualHoldingBox" tabindex="-1">
+    <h2 id="virtualHoldingTitle" data-i18n="portfolio.input.virtualConfirmTitle">设为虚拟持仓？</h2>
+    <p class="login-hint-text" id="virtualHoldingText" data-i18n="portfolio.input.virtualConfirmBody">虚拟持仓不计入当前组合分析，但会参与风险分析，并默认加入组合优化候选池。</p>
+    <div class="btn-row">
+      <button class="btn-p" type="button" id="virtualHoldingConfirmBtn" data-i18n="portfolio.representative.confirm"
+              onclick="confirmVirtualHolding()">确认</button>
+      <button class="btn-s" type="button" id="virtualHoldingCancelBtn" data-i18n="auth.hint.cancel"
+              onclick="closeVirtualHoldingConfirm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 组合创建 / 重命名 / 删除共用弹窗：复用既有 modal-overlay 与 form error 样式；
+     标题、正文与按钮文案全部由 i18n 提供，组合名只以 textContent 写入。 -->
+<div id="portfolioSwitcherModal" class="modal-overlay" role="dialog" aria-modal="true"
+     aria-labelledby="portfolioSwitcherModalTitle" aria-describedby="portfolioSwitcherModalBody">
+  <div class="modal-box modal-box-sm" id="portfolioSwitcherModalBox" tabindex="-1">
+    <h2 id="portfolioSwitcherModalTitle" data-i18n="portfolio.switcher.createTitle">新建组合</h2>
+    <p class="login-hint-text" id="portfolioSwitcherModalBody"></p>
+    <div class="form-grp" id="portfolioSwitcherNameField">
+      <label for="portfolioSwitcherName" data-i18n="portfolio.switcher.nameLabel">组合名称</label>
+      <input type="text" id="portfolioSwitcherName" maxlength="80" autocomplete="off">
+    </div>
+    <p class="login-msg error" id="portfolioSwitcherModalError" style="display:none"></p>
+    <div class="btn-row">
+      <button class="btn-p" type="button" id="portfolioSwitcherConfirm" data-i18n="portfolio.switcher.create">创建</button>
+      <button class="btn-s" type="button" id="portfolioSwitcherCancel" data-i18n="portfolio.switcher.cancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 当前组合内存作用域：仅保存 Oracle 返回的 portfolio_id 并装配组合级请求的
+     query/body；无 localStorage / 无 DOM / 无加载期网络。须先于使用它的请求模块加载。 -->
+<script src="js/portfolio-scope.js"></script>
+<!-- loadUserPortfolio 加载助手：双挂载 window/globalThis 同一冻结对象（浏览器 window===globalThis 幂等），
+     供 portfolio.js 的 loadUserPortfolio 以裸标识符解析；仅定义函数、无加载期副作用/网络/DOM，
+     须在 portfolio.js 之前加载。 -->
+<script src="js/portfolio-load-helpers.js"></script>
+<script src="js/portfolio.js"></script>
+<!-- 多组合切换器：状态 / API client / 展示层 / 操作控制器依次加载；控制器须在
+     portfolio.js 之后，以便复用 reloadPortfolioForSwitch 的组合级恢复链。 -->
+<script src="js/portfolio-switcher-state.js"></script>
+<script src="js/portfolio-switcher-api.js"></script>
+<script src="js/portfolio-switcher-ui.js"></script>
+<script src="js/portfolio-switcher-controller.js"></script>
+<!-- F4：设置卡生命周期、折叠状态与 Guest 默认设置自 portfolio.js 整体迁出（含 initMvSettings 顶层调用）。
+     须在 portfolio.js 之后加载，使其 let 状态（mvDraftPrefs / mvCurrentOverrides 等）先初始化，避免 TDZ；
+     initMvSettings 仅执行一次（初始游客态 + 事件绑定）。 -->
+<script src="js/settings-panel-lifecycle.js"></script>
+<!-- K1C 真实会话脱敏诊断：仅 ?debug_proxy=1 启用；默认关闭时无 DOM/console/网络副作用。 -->
+<script src="js/proxy-debug.js"></script>
+<!-- 全屏粒子背景（Soft；React Bits — Particles 适配版，版权/许可见 THIRD_PARTY_NOTICES.md） -->
+<script src="js/rz-particles.js"></script>
+
+</body>
+</html>

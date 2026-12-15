@@ -146,9 +146,79 @@ flowchart TB
 
 ## About This Repository / 关于本仓库
 
-**English** — This repository contains only a redirect page and **no source code**. The source, configuration, data, and formal development documentation live in [portfolio-web](https://github.com/bnycx/portfolio-web), with `docs/README.md` as the documentation entry point. Authoritative terminology and contracts follow the source project's `docs/`; the project overview follows its `README.md`. This repository does not maintain a parallel documentation system.
+**English** — The GitHub Pages entry (`index.html` + `assets/`) is still a redirect page to the project site. The **online website's** source, configuration, data, and formal development documentation live in [portfolio-web](https://github.com/bnycx/portfolio-web), with `docs/README.md` as the documentation entry point; authoritative terminology and contracts follow that project's `docs/`. In addition, this repository now contains the **open-source offline edition** — a standalone Python calculation core and an offline HTML report generator (see "Open Source Offline Edition" below). The two must not be confused: this repository's Python code is an offline re-implementation of the website's published math, not the website's server source.
 
-**中文** — 本仓库只保留一个跳转页，**不包含源码**。原项目的源码、配置、数据与正式开发文档均在 [portfolio-web](https://github.com/bnycx/portfolio-web)；正式开发文档入口为该仓库的 `docs/README.md`。对外口径与正式契约以原项目 `docs/` 为准；项目概览以原项目 `README.md` 为准。本仓库不做第二套文档体系。
+**中文** — GitHub Pages 入口（`index.html` + `assets/`）仍是跳转到项目主页的页面。**在线网站**的源码、配置、数据与正式开发文档在 [portfolio-web](https://github.com/bnycx/portfolio-web)，正式文档入口为该仓库的 `docs/README.md`；对外口径与正式契约以该项目 `docs/` 为准。此外，本仓库现在包含**开源离线版**——一套可独立运行的 Python 计算核心与离线 HTML 报告生成器（见下方「开源离线版」）。二者不可混同：本仓库的 Python 代码是对网站公开数学口径的离线复现，不是网站服务端源码。本仓库不为在线网站维护第二套文档体系。
+
+## Open Source Offline Edition / 开源离线版
+
+**English** — This repository also ships a standalone offline edition: run Python locally to compute all three analyses from a CSV of holdings, then open a single self-contained HTML report by double-clicking it. It is the **offline report version of the website's guest pages**, not a local copy of the website, not a signed-in user workbench, and not a full website clone. No local server, no open port, no Firebase, no API key, and no request quota are involved — local computation is unlimited. The generated `report.html` is a **read-only report**: it only displays results already computed by Python and performs no calculation in the browser. The sign-in entry simply directs you to the official website; none of the signed-in-only capabilities (override, stock baskets, proxy/representative securities, virtual holdings, multi-portfolio management, draft management, account persistence) are supported offline.
+
+**中文** — 本仓库另提供一套**开源离线版**：在本地运行 Python，从持仓 CSV 计算三大分析，然后双击打开一个自包含的 HTML 报告。它是**网站游客页面的离线报告版本**，不是本地网站，不是登录用户工作台，也不是完整网站复制品。无需本地服务器、无需开放端口、无需 Firebase 或 API Key，本地计算不限制次数。生成的 `report.html` 是**只读报告**：只展示 Python 已算好的结果，浏览器内不做任何计算。登录入口仅引导至正式网站；不支持任何登录用户专属高级功能（收益调整 override、个股篮子、代理/代表证券、虚拟持仓、多组合管理、Draft 管理、账户持久化）。
+
+### Requirements / 环境要求
+
+- Python 3.13（开发与验证环境；其他 3.10+ 版本未逐一验证）
+- 联网仅用于首次下载行情 / 汇率（yfinance）与安装依赖；报告生成后离线可看
+
+### Install / 安装
+
+```bash
+pip install -r requirements.txt
+```
+
+依赖版本与在线网站数学层逐字对齐，不升级任何数学计算库。
+
+### Run / 运行
+
+```bash
+# 1. 编辑持仓（ticker,shares）
+#    portfolio.csv：
+#    ticker,shares
+#    AAPL,100
+#    MSFT,50
+#    0700.HK,200
+
+python run_analysis.py    # → results.json（Portfolio Analysis + Risk Analysis + Optimization）
+python build_report.py    # → report.html（内嵌 results.json 与静态示例数据）
+```
+
+然后**双击 `report.html`** 用浏览器打开（`file://` 即可，无需 HTTP 服务器）。
+
+### View results / 查看结果
+
+- 欢迎页两个按钮：**View My Portfolio Results（查看我的组合结果）** 展示 `results.json` 的真实计算结果；**View Example Portfolio Results（查看示例组合结果）** 展示内置示例组合。二者可双向切换，三个分析模块同步更新，互不污染。
+- 页面右上角可切换 **中 / EN**，使用网站原生 i18n 机制。
+- 登录 / 注册入口点击后打开正式网站 https://risk-zoo.pages.dev/ 。
+
+### Tests / 测试
+
+```bash
+python -m unittest test_p2a test_p2b1 test_p2b2 test_p2b3 test_p3a test_p3b
+```
+
+数学验证不依赖网站仓库即可运行；与网站源码的逐值对照属开发者可选——设置环境变量
+`RISK_ZOO_SITE_WEB` 指向 `portfolio-web` 仓库后才执行，未配置时明确跳过而非冒充通过。
+
+### Data sources & limits / 数据来源与限制
+
+行情与汇率来自 yfinance（USD 中枢换算），历史窗口最长 10 年、月度共同样本 120，
+无风险利率 3% 年化、252 交易日；数学口径与在线网站一致。`portfolio.csv` 中是**公开示例组合**
+（AAPL / MSFT / 0700.HK），不是任何真实用户的私人持仓。`results.json` 与 `report.html`
+是运行产物，已加入 `.gitignore`，不应作为示例提交；若需示例，请使用明确的公开组合。
+
+### License & third-party / 许可证与第三方声明
+
+Risk Zoo 自有代码采用 **BSD-3-Clause**（见 `LICENSE`）。第三方组件（React Bits / Particles：
+MIT + Commons Clause v1.0；D3 v7.9.2：ISC）不适用该许可证，详见 `THIRD_PARTY_NOTICES.md`。
+通过 pip 安装的依赖仅作运行使用，本仓库未复制其源码。
+
+### Difference from the online site / 与在线网站的区别
+
+在线网站（https://risk-zoo.pages.dev/ ）提供登录用户能力（持仓持久化、NAV 历史、收益调整、
+个股篮子、代理关系、计算底稿、AI 提问、管理员后台等），由服务端与 Firebase 支撑；
+开源离线版只复现游客可见的三大分析为本地报告，不连接任何后端，也不实现上述登录专属功能。
+术语与正式契约以 [portfolio-web](https://github.com/bnycx/portfolio-web) 的 `docs/` 为准。
 
 ## Disclaimer / 免责声明
 

@@ -1,0 +1,24 @@
+# Risk Zoo Open Source v1 — 计算与报告生成依赖
+# 安装：pip install -r requirements.txt
+#
+# 版本与 portfolio-web/requirements.txt 的数学/数据层逐字对齐（网站已验证环境），
+# 不升级任何数学库，避免 risk_free_rate + max_weights 求解行为漂移。
+# 仅含离线报告所需依赖；网站服务端依赖（Firebase / JWT / openpyxl）不在此列。
+#
+# 直接 import：numpy / pandas / skfolio / sklearn(LedoitWolf) / scipy(hrp_hierarchy) / yfinance
+# 求解器后端：clarabel / cvxpy —— 与网站锁定同版本，保证七候选结果与网站一致。
+
+# ── 优化层（skfolio 五优化器，与网站 Step4 同法）──
+skfolio==0.20.1
+clarabel==0.11.1
+cvxpy==1.9.1
+scikit-learn==1.9.0
+
+# ── 数据层（行情 / 月度样本 / 协方差）──
+yfinance==1.4.1
+pandas==3.0.3
+numpy==2.4.6
+
+# ── 层次聚类（hrp_hierarchy.py 的 optimal_leaf_ordering）──
+# skfolio 已声明 scipy>=1.15.2；此处显式锁定网站验证版本以保证 leaf ordering 可复现。
+scipy==1.17.1
