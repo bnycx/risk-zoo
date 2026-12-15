@@ -47,7 +47,7 @@ import numpy as np
 from skfolio import BasePortfolio
 from skfolio import measures as skm
 
-from financial_assumptions import RISK_FREE_RATE_ANNUAL
+from risk_zoo.financial_assumptions import RISK_FREE_RATE_ANNUAL
 
 TRADING_DAYS_PER_YEAR = 252          # 与仓库既有 252 交易日/年约定一致
 DOWNSIDE_TARGET = 0.0                # 下行偏差目标收益：0%（不用均值）

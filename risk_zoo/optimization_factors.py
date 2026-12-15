@@ -7,7 +7,7 @@ listwise dropna。仅用 market_prices.download_closes（无缓存/DB），不�
 
 import pandas as pd
 
-from market_prices import download_closes, target_window
+from risk_zoo.market_prices import download_closes, target_window
 
 FACTOR_PROXY_TICKERS = [
     "VTI", "BIL", "MCHI", "IWD", "IWF", "MTUM", "TLT", "HYG", "IEI", "DBC", "GLD", "EWH",

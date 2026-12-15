@@ -11,7 +11,7 @@ import unittest
 
 import build_report as br
 
-ROOT = pathlib.Path(__file__).parent
+ROOT = pathlib.Path(__file__).parent.parent   # tests/ → 仓库根（results.json/report.html 所在）
 
 
 class BuildTests(unittest.TestCase):

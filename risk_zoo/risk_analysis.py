@@ -16,9 +16,9 @@ from datetime import date
 
 import pandas as pd
 
-import risk_metrics
-from market_prices import download_closes, target_window
-from valuation_analysis import _is_crypto   # 与网站共用的 -USD crypto 判定真源
+import risk_zoo.risk_metrics as risk_metrics
+from risk_zoo.market_prices import download_closes, target_window
+from risk_zoo.valuation_analysis import _is_crypto   # 与网站共用的 -USD crypto 判定真源
 
 VIX_TICKER = "^VIX"
 HISTORY_YEARS = 10

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 import run_analysis as run
-from market_prices import download_closes
+from risk_zoo.market_prices import download_closes
 
 CSV = "ticker,shares\nAAPL,100\nMSFT,50\n0700.HK,200\n"
 IDX = pd.date_range("2014-01-02", "2026-03-31", freq="B")

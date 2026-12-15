@@ -29,7 +29,7 @@ from skfolio.optimization import (
 )
 from skfolio.measures._enums import RiskMeasure
 
-from financial_assumptions import RISK_FREE_RATE_ANNUAL, RISK_FREE_RATE_MONTHLY
+from risk_zoo.financial_assumptions import RISK_FREE_RATE_ANNUAL, RISK_FREE_RATE_MONTHLY
 
 
 class OverwriteMu(EmpiricalMu):

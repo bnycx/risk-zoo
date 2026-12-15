@@ -6,9 +6,9 @@
 FxSnapshot.to_dict），便于后续直接复用网站纯计算模块。
 """
 
-from portfolio_csv import parse_portfolio_csv
-from market_prices import DEFAULT_YEARS, download_closes, target_window
-from market_currency import (CurrencySpec, FxSnapshot, get_snapshot,
+from risk_zoo.portfolio_csv import parse_portfolio_csv
+from risk_zoo.market_prices import DEFAULT_YEARS, download_closes, target_window
+from risk_zoo.market_currency import (CurrencySpec, FxSnapshot, get_snapshot,
                              resolve_currency, to_usd)
 
 
@@ -68,6 +68,6 @@ def to_usd_value(ticker, quoted_price, market_data):
     spec_d = market_data["currencies"][ticker]
     spec = CurrencySpec(**spec_d)
     settlement = spec.settlement_price(quoted_price)
-    from market_currency import FxSnapshot
+    from risk_zoo.market_currency import FxSnapshot
     snap = FxSnapshot(**market_data["fx"]) if market_data.get("fx") else None
     return to_usd(settlement, spec.currency, snap)

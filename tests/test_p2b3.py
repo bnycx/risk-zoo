@@ -12,14 +12,15 @@ HRP hierarchy / 样本不足与不可行降级 / 前端契约 / 与网站权威�
 import importlib.util
 import os
 import pathlib
+import sys
 import unittest
 
 import numpy as np
 import pandas as pd
 from skfolio.optimization import ObjectiveFunction
 
-import optimization_analysis as oa
-import optimization_solvers as solvers
+import risk_zoo.optimization_analysis as oa
+import risk_zoo.optimization_solvers as solvers
 
 KEYS = ["max_sharpe", "min_variance", "factor_mv_max_sharpe",
         "factor_mv_min_vol", "nco", "rp", "hrp"]
@@ -35,6 +36,10 @@ def _site_solvers():
     if path is None or not path.is_file():
         raise unittest.SkipTest(
             "开发者可选对照：未设置 RISK_ZOO_SITE_WEB 或网站源码不存在，跳过")
+    # 网站 optimization_solvers.py 顶层 `from financial_assumptions import ...`；
+    # 注入本包同名别名（常量逐字同源，仅解决 import 解析）。
+    import risk_zoo.financial_assumptions as _fa
+    sys.modules.setdefault("financial_assumptions", _fa)
     spec = importlib.util.spec_from_file_location("site_solvers_p2b3", str(path))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)

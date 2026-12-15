@@ -13,12 +13,12 @@ Optimization → results.json（可离线消费的结构化结果）。
 import json
 import pathlib
 
-from portfolio_csv import parse_portfolio_csv
-from market_input import build_market_data
-from market_prices import download_closes, target_window
-import portfolio_analysis
-import risk_analysis
-import optimization_analysis
+from risk_zoo.portfolio_csv import parse_portfolio_csv
+from risk_zoo.market_input import build_market_data
+from risk_zoo.market_prices import download_closes, target_window
+import risk_zoo.portfolio_analysis as portfolio_analysis
+import risk_zoo.risk_analysis as risk_analysis
+import risk_zoo.optimization_analysis as optimization_analysis
 
 RESULTS_FILE = "results.json"
 PORTFOLIO_FILE = "portfolio.csv"
@@ -57,7 +57,7 @@ def build_results(csv_path=PORTFOLIO_FILE, *, now=None, years=10,
     risk = risk_analysis.analyze_risk(tickers, closes, vix_closes=vix_closes, now=now)
 
     # 4) Optimization（同一份 closes；因子 ETF 按网站口径单独下载）
-    from optimization_factors import build_factor_returns
+    from risk_zoo.optimization_factors import build_factor_returns
     factor_returns, _ = build_factor_returns(years=years, now=now,
                                              yf_download=yf_download)
     optimize = optimization_analysis.optimize(

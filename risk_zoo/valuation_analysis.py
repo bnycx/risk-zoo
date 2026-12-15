@@ -16,7 +16,7 @@
 
 import math
 
-from market_currency import CurrencySpec, rate
+from risk_zoo.market_currency import CurrencySpec, rate
 
 
 def _is_finite(v):
@@ -44,7 +44,7 @@ def _fx_to_usd(currency, fx_snapshot):
         return None
     snap = fx_snapshot
     if isinstance(fx_snapshot, dict):
-        from market_currency import FxSnapshot
+        from risk_zoo.market_currency import FxSnapshot
         snap = FxSnapshot(
             usd_hkd=fx_snapshot["usd_hkd"], usd_cny=fx_snapshot["usd_cny"],
             as_of=fx_snapshot.get("as_of", ""), source=fx_snapshot.get("source", ""),

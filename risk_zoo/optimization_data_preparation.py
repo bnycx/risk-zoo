@@ -32,7 +32,7 @@ from typing import Any, Callable, Dict, List, Tuple
 
 import numpy as np
 
-from financial_assumptions import RISK_FREE_RATE_ANNUAL
+from risk_zoo.financial_assumptions import RISK_FREE_RATE_ANNUAL
 
 
 @dataclass

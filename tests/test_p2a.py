@@ -9,10 +9,10 @@ from datetime import date
 
 import pandas as pd
 
-import portfolio_csv
-import market_prices
-import market_currency
-import market_input
+import risk_zoo.portfolio_csv as portfolio_csv
+import risk_zoo.market_prices as market_prices
+import risk_zoo.market_currency as market_currency
+import risk_zoo.market_input as market_input
 
 VALID_CSV = "ticker,shares\nAAPL,100\nMSFT,50\n0700.HK,200\n"
 

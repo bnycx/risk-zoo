@@ -17,12 +17,12 @@ import numpy as np
 import pandas as pd
 from skfolio.optimization import ObjectiveFunction
 
-import optimization_solvers as solvers
-from optimization_data_preparation import build_optimization_market_universe, rebase_assets_to_model_volatility
-from optimization_factors import (build_factor_returns, FACTOR_DEFS, FACTOR_LABELS,
-                                   FACTOR_CONSTRUCTIONS, FACTOR_POOL_VERSION)
-from hrp_hierarchy import build_hrp_hierarchy, linkage_method_name
-from market_prices import target_window, download_closes
+import risk_zoo.optimization_solvers as solvers
+from risk_zoo.optimization_data_preparation import build_optimization_market_universe, rebase_assets_to_model_volatility
+from risk_zoo.optimization_factors import (build_factor_returns, FACTOR_DEFS, FACTOR_LABELS,
+                                           FACTOR_CONSTRUCTIONS, FACTOR_POOL_VERSION)
+from risk_zoo.hrp_hierarchy import build_hrp_hierarchy, linkage_method_name
+from risk_zoo.market_prices import target_window, download_closes
 
 MIN_OBS_MONTHS = 120
 MAX_WEIGHT = 0.8

@@ -10,11 +10,11 @@
 
 import math
 
-from market_input import build_market_data
-from market_currency import FxSnapshot
-from valuation_analysis import compute_rows, compute_outlook
-from valuation_distribution import build_distributions
-from valuation_ytd import compute_ytd_direct, MIN_OBSERVATIONS
+from risk_zoo.market_input import build_market_data
+from risk_zoo.market_currency import FxSnapshot
+from risk_zoo.valuation_analysis import compute_rows, compute_outlook
+from risk_zoo.valuation_distribution import build_distributions
+from risk_zoo.valuation_ytd import compute_ytd_direct, MIN_OBSERVATIONS
 
 
 def _identity_projection(tickers, mv_by_ticker):

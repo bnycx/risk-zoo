@@ -10,10 +10,10 @@ from datetime import date, datetime
 
 import pandas as pd
 
-import valuation_analysis as va
-import valuation_ytd as vy
-import valuation_distribution as vd
-import portfolio_analysis as pa
+import risk_zoo.valuation_analysis as va
+import risk_zoo.valuation_ytd as vy
+import risk_zoo.valuation_distribution as vd
+import risk_zoo.portfolio_analysis as pa
 
 CSV = "ticker,shares\nAAPL,100\nMSFT,50\n0700.HK,200\n"
 

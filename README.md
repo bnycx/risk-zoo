@@ -194,7 +194,7 @@ python build_report.py    # → report.html（内嵌 results.json 与静态示�
 ### Tests / 测试
 
 ```bash
-python -m unittest test_p2a test_p2b1 test_p2b2 test_p2b3 test_p3a test_p3b
+python -m unittest discover -s tests -p 'test_*.py'
 ```
 
 数学验证不依赖网站仓库即可运行；与网站源码的逐值对照属开发者可选——设置环境变量

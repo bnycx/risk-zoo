@@ -12,14 +12,15 @@ import importlib.util
 import math
 import os
 import pathlib
+import sys
 import unittest
 from datetime import date
 
 import numpy as np
 import pandas as pd
 
-import risk_metrics as rm
-import risk_analysis as ra
+import risk_zoo.risk_metrics as rm
+import risk_zoo.risk_analysis as ra
 
 
 def _site_web_dir():
@@ -38,6 +39,11 @@ def _site_rm():
     if not path.is_file():
         raise unittest.SkipTest(
             f"开发者可选对照：网站源码不存在 {path}，跳过")
+    # 网站 risk_metrics.py 顶层 `from financial_assumptions import ...`；
+    # 本包已改为 risk_zoo.financial_assumptions，加载网站模块前注入同名别名
+    # （两者常量逐字同源，仅解决 import 解析，不改数学）。
+    import risk_zoo.financial_assumptions as _fa
+    sys.modules.setdefault("financial_assumptions", _fa)
     spec = importlib.util.spec_from_file_location("site_risk_metrics", str(path))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
