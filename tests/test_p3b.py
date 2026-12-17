@@ -59,10 +59,12 @@ class BuildTests(unittest.TestCase):
         self.assertIn("b.style.display = 'none'", self.html)
 
     def test_user_results_embedded(self):
-        # 用户数据以紧凑 JSON 内嵌（关键字 + 数值）
+        # 用户数据以紧凑 JSON 内嵌（关键字 + 数值）；ticker 取自实际输入组合，不写死
         self.assertIn('"schema_version":"risk-zoo-oss-v1"', self.html)
-        self.assertIn('"ticker":"AAPL"', self.html)
-        self.assertIn('"ticker":"0700.HK"', self.html)
+        tickers = self.results["source"]["tickers"]
+        self.assertTrue(tickers)
+        for t in tickers:
+            self.assertIn('"ticker":"%s"' % t, self.html)
         self.assertIn('"is_example":false', self.html)
 
     def test_example_results_available(self):
@@ -83,10 +85,13 @@ class BuildTests(unittest.TestCase):
         self.assertIn("risk-zoo.pages.dev", self.html)  # 登录入口引流正式网站
 
     def test_no_example_pollution_in_user_json(self):
-        # 用户 results.json 本体不含示例数据
+        # 用户 results.json 本体不含示例专属标记；
+        # 不按具体 ticker 判定（用户组合本身可能就是 GLD/QQQ/VTI 等）。
         raw = json.dumps(self.results, ensure_ascii=False)
-        for bad in ("EXAMPLE_", "is_example\": true", "GLD", "QQQ", "VTI"):
+        for bad in ("EXAMPLE_", "is_example\": true", "example-valuation"):
             self.assertNotIn(bad, raw)
+        self.assertEqual(self.results["source"]["tickers"],
+                         [h["ticker"] for h in self.results["valuation"]["input"]["holdings"]])
 
     def test_build_is_deterministic(self):
         # 同一输入重复生成字节一致（无时间戳/随机数）
@@ -103,7 +108,9 @@ class BuildTests(unittest.TestCase):
         self.assertIn("optimize", self.results)
         self.assertIn("current_portfolio_analysis", self.results)
         self.assertEqual(self.results["source"]["is_example"], False)
-        self.assertEqual(self.results["optimize"]["n_merged"], 3)
+        # n_merged 应与实际持仓数一致，不写死具体数量
+        self.assertEqual(self.results["optimize"]["n_merged"],
+                         len(self.results["source"]["tickers"]))
 
 
 if __name__ == "__main__":

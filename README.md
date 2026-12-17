@@ -175,9 +175,14 @@ pip install -r requirements.txt
 # 1. 编辑 portfolio.md 中的 Markdown 表格（表格外的说明文字会被忽略）：
 #    | ticker | shares |
 #    | --- | --- |
-#    | AAPL | 300 |
-#    | MSFT | 50 |
-#    | 0700.HK | 200 |
+#    | GLD | 100 |
+#    | QQQ | 200 |
+#    | VTI | 150 |
+#    | TLT | 120 |
+#    | HYG | 300 |
+#    | EEM | 400 |
+#    | IWM | 250 |
+#    | DBC | 500 |
 
 python run_analysis.py    # → results.json（Portfolio Analysis + Risk Analysis + Optimization）
 python build_report.py    # → report.html（内嵌 results.json 与静态示例数据）
@@ -208,7 +213,8 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 行情与汇率来自 yfinance（USD 中枢换算），历史窗口最长 10 年、月度共同样本 120，
 无风险利率 3% 年化、252 交易日；数学口径与在线网站一致。`portfolio.md` 中是**公开示例组合**
-（AAPL / MSFT / 0700.HK），不是任何真实用户的私人持仓。`results.json` 与 `report.html`
+（GLD / QQQ / VTI / TLT / HYG / EEM / IWM / DBC，与在线网站游客示例一致），
+不是任何真实用户的私人持仓。`results.json` 与 `report.html`
 是运行产物，已加入 `.gitignore`，不应作为示例提交；若需示例，请使用明确的公开组合。
 
 ### License & third-party / 许可证与第三方声明
