@@ -34,6 +34,158 @@ CTA_COPY = {
     "landing.hero.ctaSample": ("View Example Portfolio Results", "查看示例组合结果"),
 }
 
+# 离线版专属：点击「组合信息」Tab / 三个计算按钮时的只读提示。
+# 不写入 site_src（与网站同源），只在生成 report.html 时注入到离线 glue 末尾。
+# 样式类复用网站现有提示框（loginHintModal / guestQuotaModal 同款 modal 体系），
+# 文案双语，按 RZLang.currentLang() 在点击当下取当前语言，不建第二套 i18n 字典。
+OSS_HINT_COPY = {
+    "info": {
+        "en": {
+            "title": "Read-only in the offline report",
+            "body": ("This is the open-source offline edition from GitHub. Portfolio information "
+                     "here is view-only and cannot be edited. To change your holdings, edit "
+                     "portfolio.md locally and re-run the analysis, or sign in to the official "
+                     "website to save your portfolio online."),
+            "ok": "Got it",
+        },
+        "zh": {
+            "title": "离线报告中仅可查看",
+            "body": ("当前使用的是 GitHub 开源离线版。组合信息在此仅可查看，无法修改。"
+                     "如需调整持仓，请在本地编辑 portfolio.md 后重新运行程序；"
+                     "或登录正式网站在线保存组合信息。"),
+            "ok": "知道了",
+        },
+    },
+    "calc": {
+        "en": {
+            "title": "Calculation is unavailable offline",
+            "body": ("This is the open-source offline edition from GitHub. Results here are "
+                     "pre-computed and read-only; recalculation needs the website backend. "
+                     "To run a new analysis, sign in to the official website."),
+            "ok": "Got it",
+        },
+        "zh": {
+            "title": "离线版无法重新计算",
+            "body": ("当前使用的是 GitHub 开源离线版，报告中的结果均为预先算好、仅供查看，"
+                     "重新计算需要网站后端。如需重新分析，请登录正式网站操作。"),
+            "ok": "知道了",
+        },
+    },
+}
+
+
+def _oss_hint_js():
+    """生成离线版只读提示的注入脚本（组合信息 Tab + 三个计算按钮，独立于 i18n 字典）。"""
+    import json as _json
+    copy_json = _json.dumps(OSS_HINT_COPY, ensure_ascii=False)
+    return """
+  // ═══ 离线版专属：只读提示（组合信息 Tab / 计算按钮，与网站提示框同风格）═══
+  (function () {
+    var COPY = %s;
+    var modal = null;
+    function lang() {
+      try { if (window.RZLang && typeof RZLang.currentLang === 'function')
+        return RZLang.currentLang() === 'zh' ? 'zh' : 'en'; } catch (e) {}
+      return 'en';
+    }
+    function ensureModal() {
+      if (modal) return modal;
+      modal = document.createElement('div');
+      modal.id = 'ossReadonlyHint';
+      modal.className = 'modal-overlay';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.innerHTML = '<div class="modal-box modal-box-sm" tabindex="-1">' +
+        '<h2 id="ossHintTitle"></h2>' +
+        '<p class="login-hint-text" id="ossHintText"></p>' +
+        '<div class="btn-row"><button class="btn-p" type="button" id="ossHintOk"></button></div>' +
+        '</div>';
+      document.body.appendChild(modal);
+      var ok = document.getElementById('ossHintOk');
+      if (ok) ok.addEventListener('click', closeHint);
+      modal.addEventListener('click', function (e) { if (e.target === modal) closeHint(); });
+      return modal;
+    }
+    function closeHint() { if (modal) modal.style.display = 'none'; }
+    function showHint(kind) {
+      var m = ensureModal();
+      var group = COPY[kind] || COPY.info;
+      var c = group[lang()] || group.en;
+      var title = document.getElementById('ossHintTitle');
+      var text = document.getElementById('ossHintText');
+      var ok = document.getElementById('ossHintOk');
+      if (title) title.textContent = c.title;
+      if (text) text.textContent = c.body;
+      if (ok) ok.textContent = c.ok;
+      m.style.display = 'flex';
+      var box = m.querySelector('.modal-box');
+      if (box && typeof box.focus === 'function') box.focus();
+    }
+    function wire() {
+      // 组合信息 Tab：点开即提示只读
+      var tab = document.getElementById('tab-info');
+      if (tab) tab.addEventListener('click', function () { showHint('info'); });
+      // 三个计算按钮：capture 阶段拦截，先于 onclick 执行，阻止触发失败的后端请求
+      var calcSelectors = ['.btn-calc-value', '#riskAnalysisUpdateBtn', '.btn-calc-optimize'];
+      calcSelectors.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            showHint('calc');
+          }, true);  // capture
+        });
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+    else wire();
+  })();
+""" % copy_json
+
+
+def _default_tab_js():
+    """离线版专属：每次打开默认到「组合分析」，不恢复上次的 tab 会话状态。
+
+    portfolio-tabs.js 在同源网站里会从 sessionStorage 读回上次点选的 tab；
+    离线报告是只读快照，无需该记忆。此脚本注入在 glue 末尾（晚于 portfolio-tabs.js），
+    直接锁定 DOM 状态（不写回 sessionStorage，避免被再次读回），并在加载后与
+    DOMContentLoaded 后各执行一次，覆盖首屏渲染链路里任何一次 tab 改写。
+    """
+    return """
+  // ═══ 离线版专属：默认打开「组合分析」，不恢复上次 tab ═══
+  (function () {
+    var IDS = ['info', 'analysis', 'risk', 'optimization', 'details'];
+    function lock() {
+      try {
+        if (window.sessionStorage) {
+          sessionStorage.removeItem('rzActivePortfolioTab');
+          sessionStorage.removeItem('rzActiveTabAfterLanguageReload');
+        }
+      } catch (e) {}
+      // 直接锁定 DOM，不调用 activatePortfolioTab（它会把状态写回 sessionStorage）。
+      for (var i = 0; i < IDS.length; i++) {
+        var btn = document.getElementById('tab-' + IDS[i]);
+        var panel = document.getElementById('panel-' + IDS[i]);
+        var active = (IDS[i] === 'analysis');
+        if (btn) {
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.tabIndex = active ? 0 : -1;
+        }
+        if (panel) {
+          if (active) panel.removeAttribute('hidden');
+          else panel.setAttribute('hidden', '');
+        }
+      }
+    }
+    lock();                                   // 注入即锁定
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', lock);   // 首屏链路跑完后再锁一次
+    } else {
+      setTimeout(lock, 0);                     // 已就绪：微任务后再锁一次
+    }
+  })();
+"""
+
 
 def _read(rel):
     p = SRC / rel
@@ -198,7 +350,7 @@ def _glue(user_json, example_json):
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSwitch);
   else wireSwitch();
 }})();
-"""
+""" + _oss_hint_js() + _default_tab_js()
 
 
 def build(results_path=RESULTS, out=OUT):
@@ -213,6 +365,10 @@ def build(results_path=RESULTS, out=OUT):
                         'data-i18n="landing.hero.ctaPrimary">View My Portfolio Results<')
     html = html.replace('data-i18n="landing.hero.ctaSample">View Sample Portfolio<',
                         'data-i18n="landing.hero.ctaSample">View Example Portfolio Results<')
+    # 离线版：主按钮「查看我的组合结果」应跳到组合分析（与次按钮一致），
+    # 而非网站原生的持仓输入区（inputSection → 组合信息 Tab）。仅改 lpCtaPrimary 的 target。
+    html = html.replace('id="lpCtaPrimary" data-lp-target="inputSection"',
+                        'id="lpCtaPrimary" data-lp-target="panel-analysis"')
     html = _inline_css(html)
     html = _inline_scripts(html, _glue(user_json, example_json))
 
