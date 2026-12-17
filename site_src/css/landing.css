@@ -24,39 +24,49 @@ html[data-lp="return"] #landing { display: none; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(28px, 3vw, 48px);
-  padding: 56px 0 36px;
+  padding: 48px 0 32px;
   border-bottom: 1px solid var(--hairline);
   margin-bottom: 32px;
 }
 .lp-hero-copy { min-width: 0; }
 .lp-hero h2 {
   font-family: var(--font-serif);
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: 56px;
   font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: 0.01em;
-  margin: 14px 0 18px;
-  max-width: 18em;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  margin: 14px 0 0;
+  max-width: 16em;
 }
-/* 标题三段平行结构：动词统一金色、宾语统一白色，其余样式完全继承 h2。
-   phrase 用 inline-flex + nowrap 锁定「动词+宾语」同处一行；EN 用 gap 提供词间距，ZH gap=0。
-   phrase 之间靠 HTML 文本空格分隔，浏览器可在 phrase 边界自然换行。 */
+html[lang^="zh"] .lp-hero h2 { font-size: 52px; }
+/* 主标题两行：每行一段 phrase（gold / ink），独占一行，作为左侧最大视觉元素。 */
 .lp-hero h2 .hero-phrase {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.26em;
+  display: block;
   white-space: nowrap;
 }
-html[lang^="zh"] .lp-hero h2 .hero-phrase { gap: 0; }
 .lp-hero h2 .hero-verb { color: var(--gold); }
+.lp-hero h2 .hero-title-mid { color: var(--ink); }
 .lp-hero h2 .hero-object { color: var(--ink); }
+/* 中文配色反转：第一行 ink、第二行 gold（仅覆盖颜色，不碰字号/行高/布局） */
+html[lang^="zh"] .lp-hero h2 .hero-verb { color: var(--ink); }
+html[lang^="zh"] .lp-hero h2 .hero-object { color: var(--gold); }
 .lp-hero h2 em { color: var(--gold); font-style: normal; }
+/* 副标题：三短句横向排列，沿用无衬线体系；单元内锁定短句+分隔符，单元间自然换行。 */
+.lp-subtitle {
+  color: #E0E0E0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 24px 0 0;
+}
+.lp-subtitle-unit { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.lp-subtitle-sep { color: #B99A63; padding: 0 0.3em; }
 .lp-lede {
   max-width: 60ch;
   color: var(--ink-2);
   font-size: 15.5px;
   line-height: 1.7;
-  margin-bottom: 24px;
+  margin: 18px 0 24px;
 }
 .lp-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .lp-allocation-hint { margin: 0 0 14px; color: var(--ink-3); font-size: 12px; }
@@ -82,10 +92,10 @@ html[lang^="zh"] .lp-hero h2 .hero-phrase { gap: 0; }
 
 /* 坐标标题已移除（坐标系全透明） */
 
-/* 外围资产标签（低对比暖白） */
+/* 外围资产标签（提升可读性：对比度与字号小幅上调，位置/几何不变） */
 .lp-opt-outer-label {
-  fill: rgba(241,239,233,0.55);
-  font-size: 9px;
+  fill: rgba(241,239,233,0.78);
+  font-size: 10px;
   font-family: var(--font-sans, Inter, sans-serif);
 }
 
@@ -225,6 +235,8 @@ html[lang^="zh"] .lp-hero h2 .hero-phrase { gap: 0; }
     grid-template-columns: 1fr;
     gap: 28px;
   }
+  .lp-hero h2 { font-size: clamp(34px, 6vw, 48px); }
+  html[lang^="zh"] .lp-hero h2 { font-size: clamp(34px, 6vw, 48px); }
   .lp-hero-visual {
     width: min(100%, 720px);
     margin: 0 auto;
@@ -249,6 +261,9 @@ html[lang^="zh"] .lp-hero h2 .hero-phrase { gap: 0; }
   .lp-bento { grid-template-columns: 1fr; }
   .lp-tile-wide { grid-column: span 1; }
   .lp-stats { grid-template-columns: repeat(2, 1fr); }
+  .lp-hero h2 { font-size: clamp(30px, 8vw, 36px); }
+  html[lang^="zh"] .lp-hero h2 { font-size: clamp(30px, 8vw, 36px); }
+  .lp-subtitle { font-size: 17px; }
   .lp-lede { font-size: 14.5px; }
   .lp-cta .lp-btn { flex: 1 1 auto; text-align: center; }
   .lp-opt-card { padding: 0; }

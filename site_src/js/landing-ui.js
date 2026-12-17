@@ -102,7 +102,8 @@
       c.setAttribute('cy', p.y.toFixed(1));
       c.setAttribute('r', p.r.toFixed(2));
       c.setAttribute('fill', p.fill);
-      c.setAttribute('opacity', p.opacity.toFixed(3));
+      // 可读性小幅提亮（仅渲染呈现，不改几何模型 / 数量 / 颜色）
+      c.setAttribute('opacity', Math.min(1, p.opacity + 0.06).toFixed(3));
       gCloud.appendChild(c);
     });
   };
@@ -117,7 +118,7 @@
       var l = document.createElementNS(NS, 'line');
       l.setAttribute('x1', x1); l.setAttribute('y1', y1);
       l.setAttribute('x2', x2); l.setAttribute('y2', y2);
-      l.setAttribute('stroke', 'rgba(241,239,233,0.16)');
+      l.setAttribute('stroke', 'rgba(241,239,233,0.24)');
       l.setAttribute('stroke-width', '0.7');
       g.appendChild(l);
     };
@@ -128,7 +129,7 @@
       t.setAttribute('x1', x); t.setAttribute('y1', y);
       t.setAttribute('x2', horizontal ? x : x - 2.4);
       t.setAttribute('y2', horizontal ? y + 2.4 : y);
-      t.setAttribute('stroke', 'rgba(241,239,233,0.22)');
+      t.setAttribute('stroke', 'rgba(241,239,233,0.34)');
       t.setAttribute('stroke-width', '0.7');
       g.appendChild(t);
     };
@@ -139,8 +140,8 @@
       t.setAttribute('x', x); t.setAttribute('y', y);
       t.setAttribute('text-anchor', anchor || 'middle');
       t.setAttribute('class', 'lp-hero-axis-label');
-      t.style.fill = 'rgba(241,239,233,0.32)';
-      t.style.fontSize = '6.5px';
+      t.style.fill = 'rgba(241,239,233,0.5)';
+      t.style.fontSize = '7.5px';
       if (key) {
         t.setAttribute('data-i18n', key);
         t.textContent = L(key, text);

@@ -1,7 +1,7 @@
 """run_analysis.py — P3-A 最小统一运行入口。
 
-portfolio.csv → 一次 yfinance 下载 → Portfolio Analysis + Risk Analysis +
-Optimization → results.json（可离线消费的结构化结果）。
+portfolio.md（Markdown 表格输入，兼容 portfolio.csv）→ 一次 yfinance 下载 →
+Portfolio Analysis + Risk Analysis + Optimization → results.json（可离线消费的结构化结果）。
 
 设计约束：
   - 持仓行情只下载一次（build_market_data），同一份 closes 传给三个模块；
@@ -14,6 +14,7 @@ import json
 import pathlib
 
 from risk_zoo.portfolio_csv import parse_portfolio_csv
+from risk_zoo.portfolio_md import md_to_csv_text
 from risk_zoo.market_input import build_market_data
 from risk_zoo.market_prices import download_closes, target_window
 import risk_zoo.portfolio_analysis as portfolio_analysis
@@ -21,12 +22,20 @@ import risk_zoo.risk_analysis as risk_analysis
 import risk_zoo.optimization_analysis as optimization_analysis
 
 RESULTS_FILE = "results.json"
-PORTFOLIO_FILE = "portfolio.csv"
+PORTFOLIO_FILE = "portfolio.md"
 VIX_TICKER = "^VIX"
 
 
-def _read_csv(path):
+def _read_text(path):
     return pathlib.Path(path).read_text(encoding="utf-8-sig")
+
+
+def _to_csv_text(text, path):
+    """按扩展名分派输入：.md 走 Markdown 表格解析并规范化为 CSV 文本；
+    其余（.csv 及测试临时文件）沿用原始 CSV 文本。下游计算模块只消费 CSV 文本。"""
+    if str(path).lower().endswith(".md"):
+        return md_to_csv_text(text)
+    return text
 
 
 def build_results(csv_path=PORTFOLIO_FILE, *, now=None, years=10,
@@ -34,8 +43,10 @@ def build_results(csv_path=PORTFOLIO_FILE, *, now=None, years=10,
     """执行完整三模块计算并返回 results.json 的 dict（不落盘）。
 
     注入参数用于确定性测试；生产调用全部留空走真实 yfinance。
+    csv_path 同时接受 Markdown 表格（.md）与 CSV（.csv）。
     """
-    csv_text = _read_csv(csv_path)
+    raw_text = _read_text(csv_path)
+    csv_text = _to_csv_text(raw_text, csv_path)
     holdings = parse_portfolio_csv(csv_text)
     tickers = [h["ticker"] for h in holdings]
 
@@ -78,7 +89,7 @@ def build_results(csv_path=PORTFOLIO_FILE, *, now=None, years=10,
         "risk": risk,
         "optimize": optimize,
         "current_portfolio_analysis": cpa,
-        "source": _source_block(md, tickers),
+        "source": _source_block(md, tickers, input_file=pathlib.Path(csv_path).name),
     }
 
 
@@ -95,12 +106,12 @@ def _current_portfolio_analysis(valuation):
     return {k: ol.get(k) for k in keys}
 
 
-def _source_block(md, tickers):
+def _source_block(md, tickers, input_file=PORTFOLIO_FILE):
     """数据来源与计算口径信息（不含任何示例/游客数据）。"""
     meta = md["meta"]
     fx = md["fx"] or {}
     return {
-        "input_file": PORTFOLIO_FILE,
+        "input_file": input_file,
         "tickers": list(tickers),
         "required_vintage": meta.get("required_vintage"),
         "as_of": meta.get("as_of"),

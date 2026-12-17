@@ -152,9 +152,9 @@ flowchart TB
 
 ## Open Source Offline Edition / 开源离线版
 
-**English** — This repository also ships a standalone offline edition: run Python locally to compute all three analyses from a CSV of holdings, then open a single self-contained HTML report by double-clicking it. It is the **offline report version of the website's guest pages**, not a local copy of the website, not a signed-in user workbench, and not a full website clone. No local server, no open port, no Firebase, no API key, and no request quota are involved — local computation is unlimited. The generated `report.html` is a **read-only report**: it only displays results already computed by Python and performs no calculation in the browser. The sign-in entry simply directs you to the official website; none of the signed-in-only capabilities (override, stock baskets, proxy/representative securities, virtual holdings, multi-portfolio management, draft management, account persistence) are supported offline.
+**English** — This repository also ships a standalone offline edition: edit your holdings in a Markdown table (`portfolio.md`), run Python locally to compute all three analyses, then open a single self-contained HTML report by double-clicking it. It is the **offline report version of the website's guest pages**, not a local copy of the website, not a signed-in user workbench, and not a full website clone. No local server, no open port, no Firebase, no API key, and no request quota are involved — local computation is unlimited. The generated `report.html` is a **read-only report**: it only displays results already computed by Python and performs no calculation in the browser. The sign-in entry simply directs you to the official website; none of the signed-in-only capabilities (override, stock baskets, proxy/representative securities, virtual holdings, multi-portfolio management, draft management, account persistence) are supported offline.
 
-**中文** — 本仓库另提供一套**开源离线版**：在本地运行 Python，从持仓 CSV 计算三大分析，然后双击打开一个自包含的 HTML 报告。它是**网站游客页面的离线报告版本**，不是本地网站，不是登录用户工作台，也不是完整网站复制品。无需本地服务器、无需开放端口、无需 Firebase 或 API Key，本地计算不限制次数。生成的 `report.html` 是**只读报告**：只展示 Python 已算好的结果，浏览器内不做任何计算。登录入口仅引导至正式网站；不支持任何登录用户专属高级功能（收益调整 override、个股篮子、代理/代表证券、虚拟持仓、多组合管理、Draft 管理、账户持久化）。
+**中文** — 本仓库另提供一套**开源离线版**：在 Markdown 表格（`portfolio.md`）中编辑持仓，在本地运行 Python 计算三大分析，然后双击打开一个自包含的 HTML 报告。它是**网站游客页面的离线报告版本**，不是本地网站，不是登录用户工作台，也不是完整网站复制品。无需本地服务器、无需开放端口、无需 Firebase 或 API Key，本地计算不限制次数。生成的 `report.html` 是**只读报告**：只展示 Python 已算好的结果，浏览器内不做任何计算。登录入口仅引导至正式网站；不支持任何登录用户专属高级功能（收益调整 override、个股篮子、代理/代表证券、虚拟持仓、多组合管理、Draft 管理、账户持久化）。
 
 ### Requirements / 环境要求
 
@@ -172,16 +172,20 @@ pip install -r requirements.txt
 ### Run / 运行
 
 ```bash
-# 1. 编辑持仓（ticker,shares）
-#    portfolio.csv：
-#    ticker,shares
-#    AAPL,100
-#    MSFT,50
-#    0700.HK,200
+# 1. 编辑 portfolio.md 中的 Markdown 表格（表格外的说明文字会被忽略）：
+#    | ticker | shares |
+#    | --- | --- |
+#    | AAPL | 300 |
+#    | MSFT | 50 |
+#    | 0700.HK | 200 |
 
 python run_analysis.py    # → results.json（Portfolio Analysis + Risk Analysis + Optimization）
 python build_report.py    # → report.html（内嵌 results.json 与静态示例数据）
 ```
+
+输入为 `portfolio.md` 中的 Markdown 表格：必须含 `ticker` 与 `shares` 两列表头，
+数据行每行一个持仓；ticker 自动规范化，重复 ticker 的 shares 累加合并。
+如需改用 CSV，把文件命名为 `portfolio.csv` 并传入 `python run_analysis.py portfolio.csv` 即可兼容。
 
 然后**双击 `report.html`** 用浏览器打开（`file://` 即可，无需 HTTP 服务器）。
 
@@ -203,7 +207,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 ### Data sources & limits / 数据来源与限制
 
 行情与汇率来自 yfinance（USD 中枢换算），历史窗口最长 10 年、月度共同样本 120，
-无风险利率 3% 年化、252 交易日；数学口径与在线网站一致。`portfolio.csv` 中是**公开示例组合**
+无风险利率 3% 年化、252 交易日；数学口径与在线网站一致。`portfolio.md` 中是**公开示例组合**
 （AAPL / MSFT / 0700.HK），不是任何真实用户的私人持仓。`results.json` 与 `report.html`
 是运行产物，已加入 `.gitignore`，不应作为示例提交；若需示例，请使用明确的公开组合。
 
