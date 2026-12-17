@@ -47,6 +47,7 @@ OSS_HINT_COPY = {
                      "portfolio.md locally and re-run the analysis, or sign in to the official "
                      "website to save your portfolio online."),
             "ok": "Got it",
+            "go": "Open Website",
         },
         "zh": {
             "title": "离线报告中仅可查看",
@@ -54,6 +55,7 @@ OSS_HINT_COPY = {
                      "如需调整持仓，请在本地编辑 portfolio.md 后重新运行程序；"
                      "或登录正式网站在线保存组合信息。"),
             "ok": "知道了",
+            "go": "前往网站",
         },
     },
     "calc": {
@@ -63,25 +65,32 @@ OSS_HINT_COPY = {
                      "pre-computed and read-only; recalculation needs the website backend. "
                      "To run a new analysis, sign in to the official website."),
             "ok": "Got it",
+            "go": "Open Website",
         },
         "zh": {
             "title": "离线版无法重新计算",
             "body": ("当前使用的是 GitHub 开源离线版，报告中的结果均为预先算好、仅供查看，"
                      "重新计算需要网站后端。如需重新分析，请登录正式网站操作。"),
             "ok": "知道了",
+            "go": "前往网站",
         },
     },
 }
+
+# 提示框「前往网站」按钮的目标（与报告内登录入口引流地址一致）
+OSS_HINT_SITE_URL = "https://risk-zoo.pages.dev/"
 
 
 def _oss_hint_js():
     """生成离线版只读提示的注入脚本（组合信息 Tab + 三个计算按钮，独立于 i18n 字典）。"""
     import json as _json
     copy_json = _json.dumps(OSS_HINT_COPY, ensure_ascii=False)
+    site_url_json = _json.dumps(OSS_HINT_SITE_URL)
     return """
   // ═══ 离线版专属：只读提示（组合信息 Tab / 计算按钮，与网站提示框同风格）═══
   (function () {
     var COPY = %s;
+    var SITE = %s;
     var modal = null;
     function lang() {
       try { if (window.RZLang && typeof RZLang.currentLang === 'function')
@@ -98,11 +107,18 @@ def _oss_hint_js():
       modal.innerHTML = '<div class="modal-box modal-box-sm" tabindex="-1">' +
         '<h2 id="ossHintTitle"></h2>' +
         '<p class="login-hint-text" id="ossHintText"></p>' +
-        '<div class="btn-row"><button class="btn-p" type="button" id="ossHintOk"></button></div>' +
+        '<div class="btn-row">' +
+          '<button class="btn-p" type="button" id="ossHintGo"></button>' +
+          '<button class="btn-s" type="button" id="ossHintOk"></button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(modal);
       var ok = document.getElementById('ossHintOk');
+      var go = document.getElementById('ossHintGo');
       if (ok) ok.addEventListener('click', closeHint);
+      if (go) go.addEventListener('click', function () {
+        window.open(SITE, '_blank', 'noopener');
+      });
       modal.addEventListener('click', function (e) { if (e.target === modal) closeHint(); });
       return modal;
     }
@@ -114,9 +130,11 @@ def _oss_hint_js():
       var title = document.getElementById('ossHintTitle');
       var text = document.getElementById('ossHintText');
       var ok = document.getElementById('ossHintOk');
+      var go = document.getElementById('ossHintGo');
       if (title) title.textContent = c.title;
       if (text) text.textContent = c.body;
       if (ok) ok.textContent = c.ok;
+      if (go) go.textContent = c.go || 'Open Website';
       m.style.display = 'flex';
       var box = m.querySelector('.modal-box');
       if (box && typeof box.focus === 'function') box.focus();
@@ -140,7 +158,7 @@ def _oss_hint_js():
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
     else wire();
   })();
-""" % copy_json
+""" % (copy_json, site_url_json)
 
 
 def _default_tab_js():
