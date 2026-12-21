@@ -23,7 +23,7 @@ Neither experience constitutes investment advice. See *Methodology & Limitations
 ## 2. At a Glance
 
 | Key Highlight | Details |
-|---|---|
+|:---:|:---:|
 | **3 Analytical Views** | Portfolio Analysis, Risk Analysis, and Portfolio Optimization. |
 | **10 Risk Dimensions** | Includes volatility, downside risk, VaR, CVaR, drawdown, and other risk measures. |
 | **5 Optimization Strategies** | Classic MV, Factor MV, NCO, Risk Parity, and HRP. |
@@ -34,7 +34,9 @@ Neither experience constitutes investment advice. See *Methodology & Limitations
 
 Efficient frontier — illustrative, not live market data:
 
-<img src="assets/hero-frontier.en.svg" alt="Illustrative efficient frontier, not live market data" width="480">
+<p align="center">
+  <img src="assets/hero-frontier.en.svg" alt="Illustrative efficient frontier, not live market data" width="480">
+</p>
 
 > Figure 1: Illustrative risk–return space: volatility on the horizontal axis, expected return on the vertical axis, both indicative. Shows candidate portfolios, the efficient frontier, the inefficient boundary, the maximum Sharpe portfolio, and the current portfolio. **Schematic illustration, not a live market calculation.** Exported from the project's landing-page rendering logic, not redrawn.
 
@@ -329,7 +331,7 @@ Risk Zoo 是一个投资组合分析与优化品牌，围绕组合分析、风�
 ## 2. 核心亮点
 
 | 核心亮点 | 具体说明 |
-|---|---|
+|:---:|:---:|
 | **3 个分析视图** | 投资组合分析、风险分析与投资组合优化。 |
 | **10 个风险维度** | 涵盖波动率、下行风险、VaR、CVaR、回撤等风险指标。 |
 | **5 类优化策略** | 经典均值方差、因子均值方差、NCO、风险平价与 HRP。 |
@@ -340,7 +342,9 @@ Risk Zoo 是一个投资组合分析与优化品牌，围绕组合分析、风�
 
 有效前沿示意图，非实时市场数据：
 
-<img src="assets/hero-frontier.zh.svg" alt="有效前沿示意图，非实时市场数据" width="480">
+<p align="center">
+  <img src="assets/hero-frontier.zh.svg" alt="有效前沿示意图，非实时市场数据" width="480">
+</p>
 
 > 图 1：组合风险收益空间示意——横轴为波动率、纵轴为预期收益率，两者均为示意表达；图中含候选组合散点、有效前沿、低效边界、最大夏普组合与当前组合。**示意图，非实时市场数据**。图片从项目欢迎页的渲染逻辑同源导出，未重新绘制。
 
