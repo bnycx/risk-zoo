@@ -92,9 +92,11 @@ def _opt_factor_mv(child_df, factor_returns, max_weight, gamma, objective, l2=No
                    factor_mu_override=None):
     """因子均值方差：skfolio TimeSeriesFactorModel 先验 + MeanRisk。
 
-    因子模型：r_i(t) = α_i + B_i · f(t) + ε_i(t)
-      μ = B · E[f] + α
+    因子模型：r_i(t) = B_i · f(t) + ε_i(t)
+      μ = B · E[f]
       Σ = B · F · B' + D   (F=因子协方差, D=个体特质方差对角阵)
+    skfolio LoadingMatrixRegression 默认 LassoCV(fit_intercept=False)，截距 α≡0
+    （_time_series_factor_model.py:59,128），故上式省略 α，不是遗漏。
 
     loading = LoadingMatrixRegression (LassoCV, 逐资产回归因子载荷)
     factor prior = EmpiricalPrior(EmpiricalMu + LedoitWolf)

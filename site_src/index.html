@@ -213,7 +213,7 @@
   <section class="card" id="inputSection">
     <div class="sec-header">
       <h2><span data-i18n="portfolio.info.title">组合信息</span></h2>
-      <span class="sec-hint" data-i18n="portfolio.info.hint">输入股票代码和持仓股数，点击开始优化查看分析</span>
+      <span class="sec-hint" data-i18n="portfolio.info.hint">输入证券代码和持仓股数，查看组合分析结果</span>
     </div>
 
     <div class="ticker-format-help" id="tickerFormatHelp" data-i18n-aria="portfolio.tickerFormat.title" aria-label="证券代码格式说明">
@@ -364,7 +364,7 @@
       <ol class="risk-method-notes" id="ytdMethodNotes">
         <li id="ytdMethodNote1" data-i18n="portfolio.ytd.calculationNote">计算说明：年初至今表现按当前持仓股数与复权价格模拟，复权价格已包含分红与拆股调整；多币种持仓按最新可用汇率经美元中枢换算，不计入观察期内的汇率变动。该指标为模拟结果，不代表账户实际收益。</li>
         <li id="ytdMethodNote2" data-i18n="portfolio.ytd.coverageNote">覆盖率说明：覆盖率表示具备足够有效数据并纳入计算的持仓市值，占组合成功估值总市值的比例。未纳入的持仓不会按零收益处理。</li>
-        <li id="outlookMethodNote3" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12），不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</li>
+        <li id="outlookMethodNote3" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12）；该估计不可用时，优化组合卡片与单资产散点的展示波动率改用样本波动率降级，降级值与模型估计不是同一统计量，也不属于 Ledoit-Wolf 输出。模型波动率不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</li>
       </ol>
     </div>
 
@@ -691,7 +691,7 @@
         <div class="frontier-legend" id="frontierLegend"></div>
         <div class="frontier-semantics-note" id="frontierSemanticsNote" role="note">
           <p class="frontier-view-hint sr-only" id="frontierViewHint" aria-live="polite" data-i18n="optimization.frontier.hintAll">视图：全景 · 显示个别证券与优化组合。</p>
-          <p class="fs-scope"><span class="fs-info" aria-hidden="true">ⓘ</span><span class="fs-scope-text" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12），不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</span></p>
+          <p class="fs-scope"><span class="fs-info" aria-hidden="true">ⓘ</span><span class="fs-scope-text" data-i18n="optimization.frontier.riskBasisNote">预期年化收益基于历史月度简单收益的算术均值 ×12 得出，不代表未来表现；当前组合与有效前沿共用同一份有效年化收益（含收益调整），设置收益调整时以调整后的有效年化收益为准。模型波动率基于历史月度收益的 Ledoit-Wolf 年化模型波动率协方差估计（×12）；该估计不可用时，优化组合卡片与单资产散点的展示波动率改用样本波动率降级，降级值与模型估计不是同一统计量，也不属于 Ledoit-Wolf 输出。模型波动率不受收益调整影响，也不代表未来波动率；单资产历史口径见风险分析模块。</span></p>
           <p class="fs-scope"><span class="fs-info" aria-hidden="true">ⓘ</span><span class="fs-scope-text"><span data-i18n="optimization.frontier.semanticsFull">有效前沿使用当前经典均值-方差优化的证券范围和设置；个别证券与优化组合用于比较。单一证券最大权重为当前全局设置值（</span><span id="frontierMaxWeightValue">80%</span><span data-i18n="optimization.frontier.semanticsTail">），NCO除外。求解器：skfolio。</span></span></p>
         </div>
 
