@@ -22,13 +22,22 @@ Neither experience constitutes investment advice. See *Methodology & Limitations
 
 ## 2. At a Glance
 
-| Key Highlight | Details |
-|:---:|:---:|
-| **3 Analytical Views** | Portfolio Analysis, Risk Analysis, and Portfolio Optimization. |
-| **10 Risk Dimensions** | Includes volatility, downside risk, VaR, CVaR, drawdown, and other risk measures. |
-| **5 Optimization Strategies** | Classic MV, Factor MV, NCO, Risk Parity, and HRP. |
-| **7 Candidate Allocations** | Seven candidate portfolios produced across the five optimization approaches. |
-| **Up to 10 Years of History** | Historical market data used for portfolio analysis and risk estimation. |
+<div align="center">
+
+<table align="center">
+  <thead>
+    <tr><th align="center">Key Highlight</th><th align="center">Details</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center"><strong>3 Analytical Views</strong></td><td align="center">Portfolio Analysis, Risk Analysis, and Portfolio Optimization.</td></tr>
+    <tr><td align="center"><strong>10 Risk Dimensions</strong></td><td align="center">Includes volatility, downside risk, VaR, CVaR, drawdown, and other risk measures.</td></tr>
+    <tr><td align="center"><strong>5 Optimization Strategies</strong></td><td align="center">Classic MV, Factor MV, NCO, Risk Parity, and HRP.</td></tr>
+    <tr><td align="center"><strong>7 Candidate Allocations</strong></td><td align="center">Seven candidate portfolios produced across the five optimization approaches.</td></tr>
+    <tr><td align="center"><strong>Up to 10 Years of History</strong></td><td align="center">Historical market data used for portfolio analysis and risk estimation.</td></tr>
+  </tbody>
+</table>
+
+</div>
 
 > Terminology: five formal optimizers — Classic MV, Factor MV, NCO, Risk Parity, HRP. "7" denotes seven candidate allocations (seven optimizer run entries in the workpaper); it does not denote a seven-optimizer set. The efficient frontier is a visualization, not an additional optimizer category.
 
@@ -330,13 +339,22 @@ Risk Zoo 是一个投资组合分析与优化品牌，围绕组合分析、风�
 
 ## 2. 核心亮点
 
-| 核心亮点 | 具体说明 |
-|:---:|:---:|
-| **3 个分析视图** | 投资组合分析、风险分析与投资组合优化。 |
-| **10 个风险维度** | 涵盖波动率、下行风险、VaR、CVaR、回撤等风险指标。 |
-| **5 类优化策略** | 经典均值方差、因子均值方差、NCO、风险平价与 HRP。 |
-| **7 组候选配置** | 通过五类优化方法生成七组候选投资组合。 |
-| **最长 10 年历史数据** | 使用历史市场数据进行投资组合分析与风险估计。 |
+<div align="center">
+
+<table align="center">
+  <thead>
+    <tr><th align="center">核心亮点</th><th align="center">具体说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="center"><strong>3 个分析视图</strong></td><td align="center">投资组合分析、风险分析与投资组合优化。</td></tr>
+    <tr><td align="center"><strong>10 个风险维度</strong></td><td align="center">涵盖波动率、下行风险、VaR、CVaR、回撤等风险指标。</td></tr>
+    <tr><td align="center"><strong>5 类优化策略</strong></td><td align="center">经典均值方差、因子均值方差、NCO、风险平价与 HRP。</td></tr>
+    <tr><td align="center"><strong>7 组候选配置</strong></td><td align="center">通过五类优化方法生成七组候选投资组合。</td></tr>
+    <tr><td align="center"><strong>最长 10 年历史数据</strong></td><td align="center">使用历史市场数据进行投资组合分析与风险估计。</td></tr>
+  </tbody>
+</table>
+
+</div>
 
 > 口径：5 类正式优化器为 Classic MV、Factor MV、NCO、Risk Parity、HRP；「7」指 7 组候选配置（计算底稿含 7 个 optimizer run entries），并非七类优化器；有效前沿属于可视化结果，不是一类独立的优化方法。
 
